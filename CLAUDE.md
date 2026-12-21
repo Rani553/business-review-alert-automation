@@ -1,0 +1,69 @@
+# CLAUDE.md: Review Alert (working name)
+
+Owner: Rani. Working name: Review Alert (not final).
+
+A Spring Boot service that checks Google reviews of registered businesses every hour and sends the owner a Telegram alert, with a suggested reply, when a new negative review (3 stars or less) appears. It replaces the n8n prototype. Free and paid plans come later.
+
+## Source of truth
+
+Read these before any work. If they disagree with this file, the docs win. If the docs disagree with each other, stop and ask.
+
+1. `docs/02-prd.md`: what to build
+2. `docs/decisions.md`: what is decided and what is still open
+3. `specs/spec.md`: how to build it (architecture, data, rules)
+4. `specs/mN-*.md`: the spec for the milestone being worked on
+5. `docs/01-problem-solution.md`: background
+6. `reference/`: the n8n prototype (workflow JSON, SerpApi sample outputs). Use it as test data and behaviour reference. Do not copy its secrets.
+
+## How we work: Plan, Spec, Generate, Validate
+
+1. **Plan.** For each milestone, read its spec and show a short plan first. Write no code until Rani approves the plan.
+2. **Spec.** The milestone spec is the contract. If something is missing or unclear, ask. Do not invent requirements. If you must assume something, list it and add it to `docs/decisions.md` as ASSUMED.
+3. **Generate.** Work on a branch named after the milestone (`m1-spring-supabase`). Build only what the milestone lists.
+4. **Validate.** Run the tests and check every "Done when" item. Report which pass and which do not. Do not say done until they pass.
+5. Commit in small steps, one task per commit, clear messages. Author is Rani only: no Co-Authored-By line. Merge with merge commits, not squash. Do not merge to `main` until Rani says so.
+
+One milestone at a time. Do not start the next one.
+
+## Stack
+
+- Java 21 LTS, Spring Boot, Maven
+- PostgreSQL on Supabase, Spring Data JPA, Flyway
+- Later: Spring Security + JWT, React + TypeScript, Razorpay, Docker, GitHub Actions
+- Use current stable versions from Spring Initializr. Do not pin old versions.
+
+## Repo layout
+
+```
+CLAUDE.md
+README.md
+docs/        product documents (do not edit without being asked)
+specs/       technical specs
+reference/   n8n prototype files and sample data (read-only)
+backend/     Spring Boot app
+.env.example
+```
+
+## Commands
+
+Fill this with the real commands at the end of M0 and keep it current.
+
+- Run app: (to be filled)
+- Run tests: (to be filled)
+
+## Rules for code
+
+- No secrets in the repo. API keys, DB password and bot token come from environment variables. `.env` is git-ignored. Keep `.env.example` current.
+- Database changes only through new Flyway migrations. Never edit an applied migration.
+- Telegram alert is sent first, then the review is saved as alerted. If Telegram fails, the review must stay unalerted so the next run retries it.
+- A review never alerts twice: unique `(business_id, review_id)` in the database plus an in-code check.
+- External services (SerpApi, Groq, Telegram) sit behind small interfaces so tests use fakes. No real API calls in unit tests.
+- Do not log API keys, bot tokens or full review text at INFO level.
+- Write tests with the code. Business logic needs unit tests.
+- Keep functions small and names clear. Prefer boring, readable code.
+
+## Rules that must never break
+
+1. First run for a new business: only the single newest negative review is alerted; all other fetched reviews are saved as baseline with `alerted=false`.
+2. Later runs: alert only reviews not already in the database, rating 3 or less, and dated on or after the business's signup time.
+3. One failing business must not stop the run for the other businesses.

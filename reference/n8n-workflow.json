@@ -1,0 +1,606 @@
+{
+  "name": "business-review-alert-automation",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 1
+            }
+          ]
+        }
+      },
+      "id": "5670f5ed-4aca-4fde-bc70-f8e4c6fa8db0",
+      "name": "Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://izsosefbaeywgyagheam.supabase.co/rest/v1/businesses?status=eq.active&select=*",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "YOUR_SUPABASE_ANON_KEY"
+            },
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_SUPABASE_ANON_KEY"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "54b9fe92-57eb-4667-9ad2-ed92cac95811",
+      "name": "Fetch businesses from Supabase",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "batchSize": 1,
+        "options": {}
+      },
+      "id": "ff20a1d3-25a4-4919-9f11-6483bf2bb892",
+      "name": "Loop Over Items",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        440,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://serpapi.com/search.json",
+        "sendHeaders": false,
+        "options": {},
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "engine",
+              "value": "google_maps_reviews"
+            },
+            {
+              "name": "place_id",
+              "value": "={{ $json.maps_url }}"
+            },
+            {
+              "name": "sort_by",
+              "value": "newestFirst"
+            },
+            {
+              "name": "hl",
+              "value": "en"
+            },
+            {
+              "name": "api_key",
+              "value": "YOUR_SERPAPI_KEY"
+            }
+          ]
+        }
+      },
+      "id": "361d385f-38c7-4311-9c3b-70b8db510367",
+      "name": "Scrape Google Reviews (SerpApi)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        480
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "amount": 2,
+        "unit": "seconds"
+      },
+      "id": "6f3dabce-147e-4392-8618-97f25bcb6301",
+      "name": "Wait",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        880,
+        480
+      ],
+      "webhookId": "a14b62f5-acbd-4388-87a7-b2e4a2d925ef"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Current business from Loop Over Items\nconst business = $('Loop Over Items').item.json;\n\n// SerpApi output (sometimes wrapped in an array)\nconst scraped = $input.first().json;\nconst payload = Array.isArray(scraped) ? scraped[0] : scraped;\nconst reviews = (payload && payload.reviews) || [];\n\n// Nothing came back (SerpApi error / no reviews): emit ONE placeholder so the chain never goes silent\nif (reviews.length === 0) {\n  return [{ json: { no_reviews: true, business_id: business.id } }];\n}\n\nreturn reviews.map(r => ({\n  json: {\n    business_id: business.id,\n    business_name: business.business_name,\n    business_created_at: business.created_at,\n    telegram_chat_id: business.telegram_chat_id,\n    email: business.email,\n    review_id: r.review_id,\n    reviewer_name: (r.user && r.user.name) || 'Anonymous',\n    review_text: r.snippet || '',\n    star_rating: r.rating,\n    iso_date: r.iso_date\n  }\n}));\n"
+      },
+      "id": "b6552963-0afb-4c6d-b6d0-33e23c6c0a59",
+      "name": "Clean Review Data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://izsosefbaeywgyagheam.supabase.co/rest/v1/reviews?select=review_id&order=created_at.desc&limit=200&business_id=eq.{{ $('Clean Review Data').first().json.business_id }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "YOUR_SUPABASE_ANON_KEY"
+            },
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_SUPABASE_ANON_KEY"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "790a1c0c-50b4-4bbe-a405-ec8e86a564b8",
+      "name": "Get Existing Review IDs",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1320,
+        480
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const items_data = $('Clean Review Data').all().map(i => i.json);\n\n// Placeholder from Clean Review Data = no reviews fetched\nif (items_data.length === 0 || items_data[0].no_reviews) {\n  return [{ json: { skip: true, reviews_to_process: [], all_new_reviews: [], business_id: items_data[0] ? items_data[0].business_id : null } }];\n}\n\nconst business_id = items_data[0].business_id;\n\n// created_at comes without timezone (UTC) -> add Z so JS does not read it as local time\nconst created = String(items_data[0].business_created_at);\nconst businessCreatedAt = new Date(/[zZ]|[+-]\\d\\d:?\\d\\d$/.test(created) ? created : created + 'Z');\n\n// review_ids already saved for this business (from \"Get Existing Review IDs\")\nconst existingRows = $input.all().map(item => item.json);\nconst existingIds = new Set(existingRows.map(r => r.review_id).filter(Boolean));\nconst isFirstRun = existingIds.size === 0;\n\n// \"new\" = not in DB yet\nconst new_reviews = items_data.filter(r => !existingIds.has(r.review_id));\n\nif (new_reviews.length === 0) {\n  return [{ json: { skip: true, reviews_to_process: [], all_new_reviews: [], business_id, is_first_run: isFirstRun } }];\n}\n\nlet reviews_to_process;\n\nif (isFirstRun) {\n  // Feature 1: first signup -> only the single newest negative review, no date condition\n  const negatives = new_reviews\n    .filter(r => r.star_rating <= 3)\n    .sort((a, b) => new Date(b.iso_date) - new Date(a.iso_date));\n  reviews_to_process = negatives.length > 0 ? [negatives[0]] : [];\n} else {\n  // Feature 2: repeat runs -> only reviews posted AFTER signup (old backlog never alerts)\n  reviews_to_process = new_reviews.filter(r =>\n    new Date(r.iso_date) >= businessCreatedAt && r.star_rating <= 3\n  );\n}\n\nreturn [{ json: {\n  skip: reviews_to_process.length === 0,\n  reviews_to_process,\n  all_new_reviews: new_reviews,\n  business_id,\n  is_first_run: isFirstRun\n}}];\n"
+      },
+      "id": "8d453523-fc6e-40c4-b7d0-a8dc490dc9d2",
+      "name": "Filter New Reviews",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1540,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $json;\nconst allReviews = data.all_new_reviews || [];\nconst processedIds = new Set((data.reviews_to_process || []).map(r => r.review_id));\n\n// Everything that is NOT going to Groq/Telegram is saved as \"seen\" history, no alert\nconst baseline = allReviews.filter(r => !processedIds.has(r.review_id));\n\nconst rows = baseline.map(r => ({\n  business_id: data.business_id,\n  review_id: r.review_id,\n  reviewer_name: r.reviewer_name,\n  review_text: r.review_text,\n  star_rating: r.star_rating,\n  sentiment: r.star_rating >= 4 ? 'Positive' : (r.star_rating === 3 ? 'Neutral' : 'Negative'),\n  severity_score: null,\n  suggested_reply: null,\n  alerted: false\n}));\n\nreturn [{ json: { rows } }];\n"
+      },
+      "id": "3a2b948c-76c6-4f35-ac84-bcf47729aa1c",
+      "name": "Prepare Baseline Reviews",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1760,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://izsosefbaeywgyagheam.supabase.co/rest/v1/reviews?on_conflict=business_id,review_id",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "YOUR_SUPABASE_ANON_KEY"
+            },
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_SUPABASE_ANON_KEY"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Prefer",
+              "value": "resolution=ignore-duplicates,return=minimal"
+            }
+          ]
+        },
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.rows) }}"
+      },
+      "id": "45587158-7dc0-43c0-8efd-1cbca689698b",
+      "name": "Save Baseline Reviews",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1980,
+        300
+      ],
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "reviews_to_process",
+        "options": {}
+      },
+      "id": "a119c2ed-89f4-44b6-95d2-2c2126d11168",
+      "name": "Split Out",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        1760,
+        660
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "57ca8b36-99bb-4f5e-8eff-4840dadee90a",
+              "leftValue": "={{ $json.review_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "f3add09f-f4bf-4baa-a134-c9854af808c3",
+      "name": "Has Review To Alert?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1980,
+        660
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const review = $json;\n\nreturn {\n  json: {\n    ...review,\n    groq_body: {\n      model: \"openai/gpt-oss-120b\",\n      messages: [\n        {\n          role: \"system\",\n          content: \"You are a customer service assistant. Return ONLY valid JSON, no markdown, no code fences, no extra text. Exact keys: sentiment (one of: Positive, Neutral, Negative), severity_score (integer 1-10, 10 = most severe negative), suggested_reply (a warm, professional reply from the business owner, 2-4 sentences).\"\n        },\n        {\n          role: \"user\",\n          content: `Reviewer: ${review.reviewer_name}\\nStar rating: ${review.star_rating} out of 5\\nReview: ${review.review_text}`\n        }\n      ]\n    }\n  }\n};\n",
+        "mode": "runOnceForEachItem"
+      },
+      "id": "b3a70647-ab45-4c2f-b6f5-f122b206a96a",
+      "name": "Build Groq Request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2200,
+        580
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_GROQ_API_KEY"
+            }
+          ]
+        },
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.groq_body) }}"
+      },
+      "id": "c517b988-48d9-4b53-b8c1-f4a44391e5d6",
+      "name": "Groq AI Analysis",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2420,
+        580
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const src = $('Build Groq Request').item.json;\n\nlet rawContent = '';\ntry {\n  rawContent = $json.choices[0].message.content || '';\n} catch (e) {}\n\n// Strip markdown fences if the model adds them\nconst cleaned = rawContent.replace(/```json|```/g, '').trim();\n\nlet parsed;\ntry {\n  parsed = JSON.parse(cleaned);\n} catch (e) {\n  // Parsing failed / Groq down: treat as negative so a genuine bad review is never missed\n  parsed = {\n    sentiment: 'Negative',\n    severity_score: 5,\n    suggested_reply: 'Thank you for your feedback. We will look into this and get back to you.'\n  };\n}\n\nreturn {\n  json: {\n    business_id: src.business_id,\n    business_name: src.business_name,\n    telegram_chat_id: src.telegram_chat_id,\n    email: src.email,\n    review_id: src.review_id,\n    reviewer_name: src.reviewer_name,\n    review_text: src.review_text,\n    star_rating: src.star_rating,\n    sentiment: parsed.sentiment,\n    severity_score: parsed.severity_score,\n    suggested_reply: parsed.suggested_reply\n  }\n};\n",
+        "mode": "runOnceForEachItem"
+      },
+      "id": "19caf133-51f0-4b58-86dc-db0c2842f020",
+      "name": "Parse Groq Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2640,
+        580
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.telegram.org/botYOUR_TELEGRAM_BOT_TOKEN/sendMessage",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  chat_id: $json.telegram_chat_id,\n  text: '🚨 New Negative Review!\\n\\n🏪 ' + $json.business_name +\n        '\\n👤 ' + $json.reviewer_name +\n        '\\n⭐ ' + $json.star_rating + '/5' +\n        '\\n💬 ' + (String($json.review_text || '(no text, rating only)').slice(0, 1500)) +\n        '\\n\\n🤖 Suggested Reply:\\n' + String($json.suggested_reply || '').slice(0, 1500)\n}) }}"
+      },
+      "id": "3aec9841-1a1e-4b03-8261-ec4af6337236",
+      "name": "Send Telegram Alert",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2860,
+        580
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://izsosefbaeywgyagheam.supabase.co/rest/v1/reviews?on_conflict=business_id,review_id",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "YOUR_SUPABASE_ANON_KEY"
+            },
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_SUPABASE_ANON_KEY"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Prefer",
+              "value": "resolution=ignore-duplicates,return=minimal"
+            }
+          ]
+        },
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify([{\n  business_id: $('Parse Groq Response').item.json.business_id,\n  review_id: $('Parse Groq Response').item.json.review_id,\n  reviewer_name: $('Parse Groq Response').item.json.reviewer_name,\n  review_text: $('Parse Groq Response').item.json.review_text,\n  star_rating: $('Parse Groq Response').item.json.star_rating,\n  sentiment: $('Parse Groq Response').item.json.sentiment,\n  severity_score: $('Parse Groq Response').item.json.severity_score,\n  suggested_reply: $('Parse Groq Response').item.json.suggested_reply,\n  alerted: true\n}]) }}"
+      },
+      "id": "89f1dc50-e226-4f55-afeb-44ad40a09696",
+      "name": "Save Alerted Review",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3080,
+        580
+      ]
+    }
+  ],
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Fetch businesses from Supabase",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch businesses from Supabase": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Scrape Google Reviews (SerpApi)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Scrape Google Reviews (SerpApi)": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Clean Review Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clean Review Data": {
+      "main": [
+        [
+          {
+            "node": "Get Existing Review IDs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Existing Review IDs": {
+      "main": [
+        [
+          {
+            "node": "Filter New Reviews",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter New Reviews": {
+      "main": [
+        [
+          {
+            "node": "Prepare Baseline Reviews",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Split Out",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Baseline Reviews": {
+      "main": [
+        [
+          {
+            "node": "Save Baseline Reviews",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out": {
+      "main": [
+        [
+          {
+            "node": "Has Review To Alert?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Review To Alert?": {
+      "main": [
+        [
+          {
+            "node": "Build Groq Request",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Groq Request": {
+      "main": [
+        [
+          {
+            "node": "Groq AI Analysis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq AI Analysis": {
+      "main": [
+        [
+          {
+            "node": "Parse Groq Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Groq Response": {
+      "main": [
+        [
+          {
+            "node": "Send Telegram Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Telegram Alert": {
+      "main": [
+        [
+          {
+            "node": "Save Alerted Review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Alerted Review": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": false
+}

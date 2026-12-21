@@ -1,0 +1,231 @@
+[
+  {
+    "search_metadata": {
+      "id": "6aae26c2ad9ecfcbc18636dd",
+      "status": "Success",
+      "json_endpoint": "https://serpapi.com/searches/QVekBsmB_JGj_aYqFG_tPDnainYXwrknnTNIz9Nsp14/6aae26c2ad9ecfcbc18636dd.json",
+      "markdown_endpoint": "https://serpapi.com/searches/QVekBsmB_JGj_aYqFG_tPDnainYXwrknnTNIz9Nsp14/6aae26c2ad9ecfcbc18636dd.md",
+      "created_at": "2026-09-19 06:08:02 UTC",
+      "processed_at": "2026-09-19 06:08:02 UTC",
+      "google_maps_reviews_url": "https://www.google.com/maps/place/data=!4m7!3m6!1s0x399bfd5e43fd4fed:0xe48e9381bc2c9db0!5m2!4m1!1i2!9m1!1b1?hl=en",
+      "raw_html_file": "https://serpapi.com/searches/QVekBsmB_JGj_aYqFG_tPDnainYXwrknnTNIz9Nsp14/6aae26c2ad9ecfcbc18636dd.html",
+      "prettify_html_file": "https://serpapi.com/searches/QVekBsmB_JGj_aYqFG_tPDnainYXwrknnTNIz9Nsp14/6aae26c2ad9ecfcbc18636dd.prettify",
+      "total_time_taken": 0.97
+    },
+    "search_parameters": {
+      "engine": "google_maps_reviews",
+      "place_id": "ChIJ7U_9Q179mzkRsJ0svIGTjuQ",
+      "hl": "en",
+      "sort_by": "newestFirst"
+    },
+    "place_info": {
+      "title": "Mashi Biryani World",
+      "address": "Nimbu Park Rd, behind Nimbu Park Road, opposite Khun Khunji Girls College, Machchhi Bhavan, Lucknow, Uttar Pradesh 226003, India",
+      "rating": 4.7,
+      "reviews": 8569,
+      "type": "Biryani restaurant"
+    },
+    "topics": [
+      {
+        "keyword": "hyderabadi biryani",
+        "mentions": 132,
+        "id": "Kg1B_WJ1Z9M"
+      },
+      {
+        "keyword": "Hyderabadi Chicken Biryani",
+        "mentions": 65,
+        "id": "PQ_i-SAhp2M"
+      },
+      {
+        "keyword": "awadhi biryani",
+        "mentions": 29,
+        "id": "Lw-j0ABIZ-s"
+      },
+      {
+        "keyword": "veg biryani",
+        "mentions": 73,
+        "id": "JQ1jka1Jfzs"
+      },
+      {
+        "keyword": "mashi biryani",
+        "mentions": 21,
+        "id": "Nz-gdrVxPzk"
+      },
+      {
+        "keyword": "cash only",
+        "mentions": 26,
+        "id": "BtTQP-MfCQc"
+      },
+      {
+        "keyword": "fish biryani",
+        "mentions": 16,
+        "id": "As9QcI3IZyE"
+      },
+      {
+        "keyword": "rabri",
+        "mentions": 7,
+        "id": "L0vsZBgLA8s"
+      },
+      {
+        "keyword": "kolkata chicken biryani",
+        "mentions": 9,
+        "id": "EB_g9UwZu0k"
+      },
+      {
+        "keyword": "salan",
+        "mentions": 2,
+        "id": "B3NtAlmS1o8"
+      }
+    ],
+    "reviews": [
+      {
+        "position": 1,
+        "link": "https://www.google.com/maps/reviews/data=!4m8!14m7!1m6!2m5!1sCi9DQUlRQUNvZENodHljRjlvT2swd1VIUklVbTg0ZDE5RlpqWlJkbEF4UkdaeWExRRAB!2m1!1s0x0:0xe48e9381bc2c9db0!3m1!1s2@1:CAIQACodChtycF9oOk0wUHRIUm84d19FZjZRdlAxRGZya1E%7C%7C?hl=en-US",
+        "rating": 5,
+        "date": "5 days ago",
+        "iso_date": "2026-09-13T14:26:38Z",
+        "iso_date_of_last_edit": "2026-09-13T14:26:38Z",
+        "source": "Google",
+        "review_id": "Ci9DQUlRQUNvZENodHljRjlvT2swd1VIUklVbTg0ZDE5RlpqWlJkbEF4UkdaeWExRRAB",
+        "user": {
+          "name": "Shakti Singh Karmacharya",
+          "link": "https://www.google.com/maps/contrib/106644384861665786320?hl=en-US",
+          "contributor_id": "106644384861665786320",
+          "thumbnail": "https://lh3.googleusercontent.com/a-/ALV-UjWVCZ-t3FbVBFF4z8fYHMayVsEPVG0lNf4XJ3ez-VY0QF955SDv7A=s120-c-rp-mo-ba12-br100",
+          "local_guide": true,
+          "reviews": 47,
+          "photos": 146
+        },
+        "snippet": "Food was excellent",
+        "extracted_snippet": {
+          "original": "Food was excellent"
+        },
+        "details": {
+          "price_per_person": "₹1,400–1,600",
+          "food": 5,
+          "service": 4,
+          "atmosphere": 3
+        },
+        "likes": 0
+      },
+      {
+        "position": 2,
+        "link": "https://www.google.com/maps/reviews/data=!4m8!14m7!1m6!2m5!1sCi9DQUlRQUNvZENodHljRjlvT2sxWWRGWnJRMkpPVlVwUFJEaENSemM1TVVWYWVYYxAB!2m1!1s0x0:0xe48e9381bc2c9db0!3m1!1s2@1:CAIQACodChtycF9oOk1YdFZrQ2JOVUpPRDhCRzc5MUVaeXc%7C%7C?hl=en-US",
+        "rating": 1,
+        "date": "a week ago",
+        "iso_date": "2026-09-08T13:32:25Z",
+        "iso_date_of_last_edit": "2026-09-08T13:32:25Z",
+        "source": "Google",
+        "review_id": "Ci9DQUlRQUNvZENodHljRjlvT2sxWWRGWnJRMkpPVlVwUFJEaENSemM1TVVWYWVYYxAB",
+        "user": {
+          "name": "aniket thakur",
+          "link": "https://www.google.com/maps/contrib/108635011062189262806?hl=en-US",
+          "contributor_id": "108635011062189262806",
+          "thumbnail": "https://lh3.googleusercontent.com/a/ACg8ocIvt6mOMMDYY6Rudx5p_n_Lm6Vtk8hp-8e8TsOmKIxkRrvMRw=s120-c-rp-mo-br100",
+          "local_guide": true,
+          "reviews": 1,
+          "photos": 4
+        },
+        "snippet": "Maine char din pehle zomato se order kari thi 1.25 with two pieces joki 750gms bhi nahi the.\n\nTo aap chahe 750gm+1p order jaro ya 1.25kg+2p order karo quantity same hi aayegi.\n\nAur ab to zomato ko complaint karne se koi response bhi nahi aati hai to inki monopoly badhti chali jaa rahi hai.\n\nSee foodwise its best in the area but the way they are fooling customer or may be its zomato but maine shop pe phone laga kar bhi inhe samjhaya tha ki bhaiya maine 1.25kg kiya hai at that time he was like jo order kiya hai wahi milega but in the end i received the package of 750gms , bhai aadmi hard earned money kama ke sochta hai ki kuch khau family ke saath and in return you are doing this , its such a shame.",
+        "extracted_snippet": {
+          "original": "Maine char din pehle zomato se order kari thi 1.25 with two pieces joki 750gms bhi nahi the.\n\nTo aap chahe 750gm+1p order jaro ya 1.25kg+2p order karo quantity same hi aayegi.\n\nAur ab to zomato ko complaint karne se koi response bhi nahi aati hai to inki monopoly badhti chali jaa rahi hai.\n\nSee foodwise its best in the area but the way they are fooling customer or may be its zomato but maine shop pe phone laga kar bhi inhe samjhaya tha ki bhaiya maine 1.25kg kiya hai at that time he was like jo order kiya hai wahi milega but in the end i received the package of 750gms , bhai aadmi hard earned money kama ke sochta hai ki kuch khau family ke saath and in return you are doing this , its such a shame.",
+          "translated": "I had ordered 1.25 with two pieces from Zomato four days ago, which was not even 750gms.\n\nSo whether you order 750gm+1p or 1.25kg+2p, the quantity will be the same.\n\nAnd now even after complaining to Zomato, there is no response, so their monopoly is increasing.\n\nSee foodwise its best in the area but the way they are fooling customer or may be its zomato but I even called the shop and explained to them that brother I ordered 1.25 kg, at that time they were like you will get what you ordered but in the end I received the package of 750gms, brother a man after earning hard earned money thinks to eat something with family and in return you are doing this, its such a shame."
+        },
+        "details": {
+          "food": 1,
+          "service": 1,
+          "atmosphere": 1
+        },
+        "likes": 0
+      },
+      {
+        "position": 3,
+        "link": "https://www.google.com/maps/reviews/data=!4m8!14m7!1m6!2m5!1sCi9DQUlRQUNvZENodHljRjlvT2xGRmRtaG9WMnhyWjNFeFJtTlRRM2RxVG1sdmNrRRAB!2m1!1s0x0:0xe48e9381bc2c9db0!3m1!1s2@1:CAIQACodChtycF9oOlFFdmhoV2xrZ3ExRmNTQ3dqTmlvckE%7C%7C?hl=en-US",
+        "rating": 5,
+        "date": "2 weeks ago",
+        "iso_date": "2026-09-04T13:08:01Z",
+        "iso_date_of_last_edit": "2026-09-04T13:08:01Z",
+        "source": "Google",
+        "review_id": "Ci9DQUlRQUNvZENodHljRjlvT2xGRmRtaG9WMnhyWjNFeFJtTlRRM2RxVG1sdmNrRRAB",
+        "user": {
+          "name": "Asjad Zafar",
+          "link": "https://www.google.com/maps/contrib/116800325952070252907?hl=en-US",
+          "contributor_id": "116800325952070252907",
+          "thumbnail": "https://lh3.googleusercontent.com/a-/ALV-UjXiwNLFTlo3GJXakGqWBVXScxRF-W1wLRAW646NbBJvtyDgM_eJ=s120-c-rp-mo-ba12-br100",
+          "local_guide": true,
+          "reviews": 15,
+          "photos": 30
+        },
+        "snippet": "Amazing taste 😋",
+        "extracted_snippet": {
+          "original": "Amazing taste 😋"
+        },
+        "details": {
+          "food": 5,
+          "service": 5,
+          "atmosphere": 3
+        },
+        "likes": 0
+      },
+      {
+        "position": 4,
+        "link": "https://www.google.com/maps/reviews/data=!4m8!14m7!1m6!2m5!1sCi9DQUlRQUNvZENodHljRjlvT25WSWRtdG5YMUp4UkZWSU1rMDVjRmRGWWs1NFluYxAB!2m1!1s0x0:0xe48e9381bc2c9db0!3m1!1s2@1:CAIQACodChtycF9oOnVIdmtnX1JxRFVIMk05cFdFYk54Ync%7C%7C?hl=en-US",
+        "rating": 5,
+        "date": "2 weeks ago",
+        "iso_date": "2026-09-02T15:51:11Z",
+        "iso_date_of_last_edit": "2026-09-02T15:51:38Z",
+        "source": "Google",
+        "review_id": "Ci9DQUlRQUNvZENodHljRjlvT25WSWRtdG5YMUp4UkZWSU1rMDVjRmRGWWs1NFluYxAB",
+        "user": {
+          "name": "Rehan Jafar",
+          "link": "https://www.google.com/maps/contrib/100645064273999712887?hl=en-US",
+          "contributor_id": "100645064273999712887",
+          "thumbnail": "https://lh3.googleusercontent.com/a-/ALV-UjVfqHfdHFx9fATb0u8QrM1Z6w_xJlWQMu9GqZyTXi0czvQVYmtV=s120-c-rp-mo-ba12-br100",
+          "local_guide": true,
+          "reviews": 78,
+          "photos": 30
+        },
+        "snippet": "Not good for family visit",
+        "extracted_snippet": {
+          "original": "Not good for family visit"
+        },
+        "likes": 0
+      },
+      {
+        "position": 5,
+        "link": "https://www.google.com/maps/reviews/data=!4m8!14m7!1m6!2m5!1sCi9DQUlRQUNvZENodHljRjlvT21kak4yRTRVekJWTldwU1NrVnBkbmxUTTBVemJHYxAB!2m1!1s0x0:0xe48e9381bc2c9db0!3m1!1s2@1:CAIQACodChtycF9oOmdjN2E4UzBVNWpSSkVpdnlTM0UzbGc%7C%7C?hl=en-US",
+        "rating": 1,
+        "date": "2 weeks ago",
+        "iso_date": "2026-08-29T16:35:43Z",
+        "iso_date_of_last_edit": "2026-08-29T16:35:43Z",
+        "source": "Google",
+        "review_id": "Ci9DQUlRQUNvZENodHljRjlvT21kak4yRTRVekJWTldwU1NrVnBkbmxUTTBVemJHYxAB",
+        "user": {
+          "name": "ALOK DWIVEDI",
+          "link": "https://www.google.com/maps/contrib/116365326736256449791?hl=en-US",
+          "contributor_id": "116365326736256449791",
+          "thumbnail": "https://lh3.googleusercontent.com/a-/ALV-UjW0LV8UJlubOovpRFv1srj1L22nM_CK5eMKtNW2iIDH3B-VnyqPAg=s120-c-rp-mo-br100",
+          "local_guide": true,
+          "reviews": 7,
+          "photos": 1
+        },
+        "snippet": "One piece in one plate briyani",
+        "extracted_snippet": {
+          "original": "One piece in one plate briyani"
+        },
+        "details": {
+          "meal_type": "Dinner",
+          "price_per_person": "₹200–400",
+          "food": 1,
+          "service": 2,
+          "atmosphere": 1
+        },
+        "likes": 0
+      }
+    ],
+    "serpapi_pagination": {
+      "next": "https://serpapi.com/search.json?engine=google_maps_reviews&hl=en&next_page_token=Ci8IARInCgoAP72F_Wf7Gw__EhBxTIUAcGbmX_Acf3oAAAAAGgf_Al_Wf7GwGAAiAA&place_id=ChIJ7U_9Q179mzkRsJ0svIGTjuQ&sort_by=newestFirst",
+      "next_page_token": "Ci8IARInCgoAP72F_Wf7Gw__EhBxTIUAcGbmX_Acf3oAAAAAGgf_Al_Wf7GwGAAiAA"
+    }
+  }
+]
