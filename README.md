@@ -1,2 +1,5 @@
-# business-review-alert-automation
-Automated system that monitors Google Reviews for local businesses, detects negative feedback using Gemini AI, and sends instant Telegram alerts with reply suggestions. Built with n8n.
+# Review Alert
+
+Telegram alerts for new negative Google reviews, with a suggested reply. Spring Boot rebuild of an n8n prototype.
+
+Docs: see `docs/` and `specs/`. Start with `CLAUDE.md`.
