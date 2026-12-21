@@ -27,7 +27,7 @@ One milestone at a time. Do not start the next one.
 
 ## Stack
 
-- Java 17 (or the current LTS Spring Initializr offers), Spring Boot, Maven
+- Java 21 LTS, Spring Boot, Maven
 - PostgreSQL on Supabase, Spring Data JPA, Flyway
 - Later: Spring Security + JWT, React + TypeScript, Razorpay, Docker, GitHub Actions
 - Use current stable versions from Spring Initializr. Do not pin old versions.

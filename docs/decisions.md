@@ -13,8 +13,9 @@ Status: DECIDED, ASSUMED (Claude assumed it, Rani must confirm), OPEN.
 | 7 | Sentiment from stars: 4-5 Positive, 3 Neutral, 1-2 Negative | DECIDED | Matches prototype. |
 | 8 | LLM: Groq `openai/gpt-oss-120b` | DECIDED | `llama-3.3-70b-versatile` returned 404. Model name goes in config, not code. |
 | 9 | Review source: SerpApi `google_maps_reviews`, `sort_by=newestFirst` | DECIDED | Works today. Hidden behind a `ReviewProvider` interface. |
-| 10 | Java 17, Maven, Spring Boot (current stable) | ASSUMED | Rani to confirm Java version installed. |
-| 11 | Project lives on drive D: on Windows | ASSUMED | C: has little free space. |
+| 10 | Java 21 LTS (installed: Temurin 21.0.12), Maven, Spring Boot (current stable) | DECIDED | Matches the installed JDK and the women-safety project. |
+| 11 | Project lives at D:\dev\projects\review-alert on Windows | DECIDED | C: has little free space. |
+| 17 | Supabase RLS enabled on businesses and reviews (21 Dec 2026), no policies. The anon key that sits in old commits of index.html can read nothing. Backend uses the DB password connection | DECIDED | Repo is public; anon key was committed. |
 | 12 | Provider cost: hourly polling is about 720 searches per business per month | OPEN | Options: higher price, slower free-plan polling, later switch to Google Business Profile API. |
 | 13 | Per-business Telegram chat id via deep link | OPEN | Prototype used one chat id for testing. |
 | 14 | Free vs paid limits | OPEN | Decide before M-plans milestone. |

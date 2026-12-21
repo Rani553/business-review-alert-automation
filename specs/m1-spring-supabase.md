@@ -4,7 +4,7 @@ Goal: a Spring Boot app in `backend/` that connects to the existing Supabase dat
 
 ## Tasks
 
-1. Generate the project at start.spring.io: Maven, Java 17, Group `com.reviewalert`, Artifact `review-alert`, dependencies Spring Web, Spring Data JPA, PostgreSQL Driver, Flyway Migration, Validation.
+1. Generate the project at start.spring.io: Maven, Java 21, Group `com.reviewalert`, Artifact `review-alert`, dependencies Spring Web, Spring Data JPA, PostgreSQL Driver, Flyway Migration, Validation.
 2. Put it in `backend/`.
 3. Configure the datasource from `DB_URL`, `DB_USER`, `DB_PASSWORD` (Supabase Session pooler JDBC string). No password in any committed file.
 4. Flyway baseline migration `V1__baseline.sql` that matches the existing `businesses` and `reviews` tables, including the unique constraint. With `baseline-on-migrate`, it must not fail on the existing database.
