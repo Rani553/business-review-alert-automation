@@ -1,0 +1,22 @@
+spring:
+  application:
+    name: review-alert
+  config:
+    # Root .env: found as ./.env when run from the repo root, ../.env when run from backend/
+    import:
+      - optional:file:./.env[.properties]
+      - optional:file:../.env[.properties]
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    baseline-on-migrate: true
+    baseline-version: 1
