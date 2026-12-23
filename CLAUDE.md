@@ -64,6 +64,15 @@ The app loads the root `.env` from its working directory: `./.env` when started 
   Remove-Item Env:RUN_LIVE_TESTS, Env:SERPAPI_KEY, Env:LIVE_PLACE_ID
   ```
   It checks that there is at least one review and that every review has an id and a rating from 1 to 5. It prints only the number of reviews. Never put the key in a file that is committed (code, tests, `application.yml`, `.env.example`).
+- Live Groq test (optional, makes one real chat completion with a made-up review, never runs by default or in CI). Same way: set the variables for that session only, run the test, then clear them. `GROQ_MODEL` is optional (default `openai/gpt-oss-120b`):
+  ```powershell
+  $env:RUN_LIVE_TESTS = "true"
+  $env:GROQ_API_KEY = "<your Groq key>"
+  cd backend
+  .\mvnw.cmd test "-Dtest=GroqLiveTest"
+  Remove-Item Env:RUN_LIVE_TESTS, Env:GROQ_API_KEY
+  ```
+  It checks that the answer is not a fallback, the score is from 1 to 10 and the reply is not blank and 600 characters or fewer. It prints only the score and the length of the reply, never the reply text. If it fails, look for the one `WARN` line (it has the reason, such as `HTTP 401` or `invalid JSON`). Never put the key in a file that is committed.
 - Low memory: on this machine the JVM sometimes crashes with "There is insufficient memory for the Java Runtime Environment to continue" (it writes `hs_err_pid*.log` and `replay_pid*.log`; delete them, they are not for git). Closing other heavy programs (browser tabs, extra IDE windows) helps. If it still happens, run Maven with less memory first: `$env:MAVEN_OPTS = "-Xmx384m -XX:TieredStopAtLevel=1 -XX:ReservedCodeCacheSize=48m -XX:+UseSerialGC"`
 
 ## Rules for code
