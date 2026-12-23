@@ -48,3 +48,34 @@ Input: fetched reviews, set of already-saved review ids for the business, busine
 ## Test data
 
 `reference/` holds SerpApi sample outputs for Mashi Biryani World and Tunday Kababi. Expected for the Mashi sample on first run: exactly one alert ("aniket thakur", 1 star) and four baseline rows.
+
+## Appendix: data model and config added after M5
+
+Flyway migrations (V1 is the baseline of the existing tables):
+
+- V2 (M6): `reviews.reviewed_at timestamptz null`
+- V3 (M8): table `owners` (id, email unique lowercase, password_hash, created_at); `businesses.owner_id` references owners, nullable
+- V4 (M10): table `telegram_link_tokens` (id, business_id, token_hash unique, created_at, expires_at, used_at)
+- V5 (M11): `owners.plan` ('FREE' or 'PAID', default 'FREE'), `owners.plan_expires_at timestamptz null`, `businesses.last_checked_at timestamptz null`
+- V6 (M12): table `payments` (id, owner_id, razorpay_order_id, razorpay_payment_id unique, amount_paise, status, created_at)
+
+Environment variables, added by milestone:
+
+- M4: `GROQ_API_KEY`, `GROQ_MODEL`
+- M5: `TELEGRAM_BOT_TOKEN`
+- M7: `SERPAPI_KEY`
+- M8: `JWT_SECRET`
+- M10: `TELEGRAM_BOT_USERNAME`
+- M12: `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`
+- M13: `CORS_ORIGIN` (backend), `VITE_API_URL` (frontend)
+
+API (all under `/api`, JWT required except signup, login and the Razorpay webhook):
+
+- `POST /auth/signup`, `POST /auth/login`, `GET /me`
+- `GET /places/search?q=`
+- `POST /businesses`, `GET /businesses`, `GET /businesses/{id}`, `PATCH /businesses/{id}`, `DELETE /businesses/{id}`
+- `GET /businesses/{id}/reviews`
+- `POST /businesses/{id}/telegram-link`, `DELETE /businesses/{id}/telegram`
+- `POST /billing/orders`, `POST /billing/verify`, `POST /billing/webhook`
+
+Rules that apply to every endpoint: an owner can only see or change their own businesses (others return 404); responses never contain `telegram_chat_id`, password hashes, tokens or keys.

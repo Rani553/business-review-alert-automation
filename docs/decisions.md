@@ -21,3 +21,21 @@ Status: DECIDED, ASSUMED (Claude assumed it, Rani must confirm), OPEN.
 | 14 | Free vs paid limits | OPEN | Decide before M-plans milestone. |
 | 15 | Deploy target (Render, Railway, VPS) | OPEN | Decide before deployment milestone. |
 | 16 | Existing HTML file's role (landing page vs dashboard prototype) | OPEN | Waiting for Rani to share its code. |
+| 18 | Only the first page of SerpApi reviews is read; no pagination in the MVP | ASSUMED | Newest reviews are enough for hourly checks. One search per business per run. |
+| 19 | Saved review ids are loaded without a limit (the n8n prototype used the newest 200) | ASSUMED | Correctness first; revisit if a business has thousands of reviews. |
+| 20 | The dashboard needs the date of the review itself, not only the time we saved it | DECIDED (see 25) | Solved by the `reviewed_at` column added in Flyway V2 (M6). |
+| 21 | Java field `placeId` maps to column `maps_url` | DECIDED | Column holds the Google place id; renaming it is not worth a migration now. |
+| 22 | Alert order: Telegram first, then save as alerted. Baseline reviews are saved only if every alert of that run succeeded | DECIDED | If a first-run alert fails but baseline is saved, the old negative review would never alert again (it is older than signup time). |
+| 23 | A business without `telegram_chat_id` is skipped entirely: nothing is fetched or saved | DECIDED | Otherwise the first-run alert is lost before the owner connects Telegram. |
+| 24 | Delivery is at-least-once: if Telegram succeeds but the database save fails, a duplicate alert is possible next run | ASSUMED | Rare; the opposite order loses alerts. |
+| 25 | A nullable `reviewed_at timestamptz` column is added to `reviews` in Flyway V2 (M6) and filled from the review's iso date | DECIDED | Needed for the dashboard; resolves row 20. |
+| 26 | If Groq fails, the alert is still sent, with severity from stars (1 gives 9, 2 gives 7, 3 gives 5) and a note that no suggestion could be generated | ASSUMED | An alert without a suggestion is better than no alert. |
+| 27 | Telegram updates are read by long polling until the app is deployed; webhook after M15 | ASSUMED | Polling works on a laptop without a public URL. |
+| 28 | Telegram link tokens are random, stored as SHA-256 hash, expire in 24 hours, single use | DECIDED | A leaked database row must not leak a working link. |
+| 29 | Adding a business uses a SerpApi Google Maps search so the owner picks the place; limited per owner per hour | ASSUMED | Owners do not know place ids. Protects the SerpApi quota. |
+| 30 | JWT HS256, 24 hour access token, no refresh token in the MVP | ASSUMED | Keep auth small first. |
+| 31 | Free plan: 1 business, checked every 24 hours. Paid plan: 5 businesses, checked every hour. Values live in config | OPEN | Depends on SerpApi cost per search. Decide before M11. |
+| 32 | Businesses with `owner_id` null (the two prototype businesses) are treated as paid | ASSUMED | So the test businesses keep working after plans arrive. |
+| 33 | Paid price 199 rupees per year, set in config | OPEN | Hourly checks cost about 720 searches per business per month. Decide before M12. |
+| 34 | Deployment host | OPEN | The scheduler needs an always-on process; a host that sleeps will miss checks. Decide at the M15 plan. |
+| 35 | What the existing `index.html` becomes (landing page, dashboard base, or dropped) | OPEN | Decide at the M13 plan after Claude Code reads it. It must never call Supabase directly. |
