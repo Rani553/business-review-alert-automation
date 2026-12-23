@@ -1,0 +1,79 @@
+package com.reviewalert.business;
+
+import java.time.Instant;
+
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+
+@Entity
+@Table(name = "businesses")
+public class Business {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Integer id;
+
+    @Column(name = "business_name", nullable = false)
+    private String businessName;
+
+    /** The column is called maps_url but holds the Google place id (decision 21). */
+    @Column(name = "maps_url", nullable = false)
+    private String placeId;
+
+    @Column(name = "telegram_chat_id", nullable = false)
+    private String telegramChatId;
+
+    private String email;
+
+    private String status;
+
+    /** Stored as timestamp without time zone; the value is UTC (hibernate.jdbc.time_zone=UTC). */
+    @Column(name = "created_at", insertable = false, updatable = false)
+    @JdbcTypeCode(SqlTypes.TIMESTAMP)
+    private Instant createdAt;
+
+    protected Business() {
+    }
+
+    public Business(String businessName, String placeId, String telegramChatId) {
+        this.businessName = businessName;
+        this.placeId = placeId;
+        this.telegramChatId = telegramChatId;
+        this.status = "active";
+    }
+
+    public Integer getId() {
+        return id;
+    }
+
+    public String getBusinessName() {
+        return businessName;
+    }
+
+    public String getPlaceId() {
+        return placeId;
+    }
+
+    public String getTelegramChatId() {
+        return telegramChatId;
+    }
+
+    public String getEmail() {
+        return email;
+    }
+
+    public String getStatus() {
+        return status;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+}
