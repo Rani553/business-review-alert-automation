@@ -307,6 +307,12 @@ class GroqReplySuggesterTest {
         }
         GroqReplySuggester withoutKey = new GroqReplySuggester(RestClient.builder().build(), MODEL, "");
         withoutKey.analyze("Cafe", review(REVIEW_TEXT, 1));
+        RestClient exploding = RestClient.builder()
+                .requestFactory((uri, httpMethod) -> {
+                    throw new IllegalStateException("boom " + API_KEY + " " + REVIEW_TEXT);
+                })
+                .build();
+        new GroqReplySuggester(exploding, MODEL, API_KEY).analyze("Cafe", review(REVIEW_TEXT, 1));
 
         String logs = output.getAll();
         assertThat(logs).doesNotContain(API_KEY);
@@ -314,7 +320,7 @@ class GroqReplySuggesterTest {
         assertThat(logs).doesNotContain(REVIEWER);
         assertThat(logs).doesNotContain("customer content to be analysed");
         assertThat(logs).doesNotContain(GroqPrompt.SYSTEM_PROMPT.substring(0, 40));
-        assertThat(warningLines(logs)).hasSize(failures.length + 1).allSatisfy(line -> assertThat(line).contains("r-42"));
+        assertThat(warningLines(logs)).hasSize(failures.length + 2).allSatisfy(line -> assertThat(line).contains("r-42"));
     }
 
     @Test
