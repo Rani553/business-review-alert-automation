@@ -61,6 +61,53 @@ class SerpApiReviewProviderErrorTest {
     }
 
     @Test
+    void noResultsErrorBodyGivesAnEmptyListAndLogsNothing(CapturedOutput output) {
+        respond(withSuccess("{\"error\":\"Google hasn't returned any results for this query.\"}",
+                MediaType.APPLICATION_JSON));
+
+        assertThat(provider.fetchNewestReviews(PLACE_ID)).isEmpty();
+        assertThat(output.getAll()).doesNotContain("returned any results");
+    }
+
+    @Test
+    void noResultsErrorIsMatchedIgnoringCaseAndCurlyApostrophe() {
+        for (String text : new String[] {"NO RESULTS FOUND", "No results for this place",
+            "Google hasn’t returned any results for this query."}) {
+            RestClient.Builder freshBuilder = RestClient.builder().baseUrl("https://serpapi.test");
+            MockRestServiceServer freshServer = MockRestServiceServer.bindTo(freshBuilder).build();
+            freshServer.expect(method(HttpMethod.GET))
+                    .andRespond(withSuccess("{\"error\":\"" + text + "\"}", MediaType.APPLICATION_JSON));
+            SerpApiReviewProvider fresh = new SerpApiReviewProvider(freshBuilder.build(), API_KEY);
+
+            assertThat(fresh.fetchNewestReviews(PLACE_ID)).as(text).isEmpty();
+        }
+    }
+
+    @Test
+    void invalidApiKeyErrorStillThrows() {
+        respond(withSuccess(
+                "{\"error\":\"Invalid API key. Your API key should be here: https://serpapi.com/manage-api-key\"}",
+                MediaType.APPLICATION_JSON));
+
+        assertThat(failure()).hasMessageStartingWith("SerpApi error: Invalid API key.");
+    }
+
+    @Test
+    void errorWithADifferentMessageStillThrows() {
+        respond(withSuccess("{\"error\":\"Your account has run out of searches.\"}", MediaType.APPLICATION_JSON));
+
+        assertThat(failure()).hasMessage("SerpApi error: Your account has run out of searches.");
+    }
+
+    @Test
+    void noResultsTextInAnHttpErrorStillThrows() {
+        respond(withStatus(HttpStatus.NOT_FOUND).contentType(MediaType.APPLICATION_JSON)
+                .body("{\"error\":\"Google hasn't returned any results for this query.\"}"));
+
+        assertThat(failure()).hasMessageStartingWith("SerpApi returned HTTP 404");
+    }
+
+    @Test
     void httpErrorWithAnErrorBodyShowsStatusAndSerpApiText() {
         respond(withStatus(HttpStatus.UNAUTHORIZED).contentType(MediaType.APPLICATION_JSON)
                 .body("{\"error\":\"Invalid API key.\"}"));

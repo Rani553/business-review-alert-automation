@@ -3,6 +3,7 @@ package com.reviewalert.provider;
 import java.net.SocketTimeoutException;
 import java.net.http.HttpTimeoutException;
 import java.util.List;
+import java.util.Locale;
 
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
@@ -43,8 +44,24 @@ public class SerpApiReviewProvider implements ReviewProvider {
             throw new ReviewProviderException("SERPAPI_KEY is not set");
         }
         JsonNode root = parse(requestFirstPage(placeId));
+        if (isNoResultsError(root)) {
+            return List.of();
+        }
         failOnErrorField(root);
         return SerpApiReviewMapper.map(root);
+    }
+
+    /**
+     * SerpApi can report "no results" (for example a new business without reviews) as an
+     * `error` body. That is an empty list, not a failure. Every other `error` still fails.
+     * The error text is not logged.
+     */
+    private static boolean isNoResultsError(JsonNode root) {
+        if (!root.path("error").isString()) {
+            return false;
+        }
+        String error = root.path("error").asString().replace('’', '\'').toLowerCase(Locale.ROOT);
+        return error.contains("hasn't returned any results") || error.contains("no results");
     }
 
     private String requestFirstPage(String placeId) {
