@@ -38,7 +38,7 @@ Input: fetched reviews, set of already-saved review ids for the business, busine
 ## External calls
 
 - SerpApi: `engine=google_maps_reviews`, `place_id`, `sort_by=newestFirst`, `hl=en`. Wait 2 s between businesses.
-- Groq: chat completion, JSON answer with sentiment, severity, suggested reply. Strip code fences before parsing. Parse failure gives a fallback.
+- Groq: chat completion, JSON answer with severity and suggested reply (sentiment comes from the stars). Strip code fences before parsing. Parse failure gives a fallback.
 - Telegram: `sendMessage` to the business `telegram_chat_id`. Review text and reply cut to 1500 characters.
 
 ## Config (environment variables)
