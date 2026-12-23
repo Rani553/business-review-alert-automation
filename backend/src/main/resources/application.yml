@@ -10,6 +10,10 @@ spring:
     url: ${DB_URL}
     username: ${DB_USER}
     password: ${DB_PASSWORD}
+    hikari:
+      # created_at columns are timestamp without time zone and mean UTC. Without this the
+      # driver sets the session to the JVM time zone and now() would store local time.
+      connection-init-sql: SET TIME ZONE 'UTC'
   jpa:
     hibernate:
       ddl-auto: validate
