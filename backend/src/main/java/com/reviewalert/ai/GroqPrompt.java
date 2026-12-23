@@ -32,18 +32,6 @@ final class GroqPrompt {
         if (text == null || text.isBlank()) {
             return NO_TEXT;
         }
-        return cut(text.strip());
-    }
-
-    /** Cuts to {@link #MAX_REVIEW_CHARS} Java characters without splitting a surrogate pair (an emoji). */
-    private static String cut(String text) {
-        if (text.length() <= MAX_REVIEW_CHARS) {
-            return text;
-        }
-        int end = MAX_REVIEW_CHARS;
-        if (Character.isHighSurrogate(text.charAt(end - 1))) {
-            end--;
-        }
-        return text.substring(0, end);
+        return TextCut.cut(text.strip(), MAX_REVIEW_CHARS);
     }
 }
