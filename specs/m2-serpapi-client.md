@@ -13,7 +13,7 @@ Start only after M1 is merged. Branch `m2-serpapi-client` from `main`.
    - Mapping from the JSON `reviews[]`: `review_id` to `reviewId`, `user.name` to `reviewerName` (default `Anonymous`), `snippet` to `reviewText` (default empty string), `rating` to `starRating`, `iso_date` to `isoDate`.
    - Skip a review that has no `review_id`, `rating` or `iso_date`, and log a warning without the review text.
    - Only the first page is read. No pagination in the MVP.
-4. Errors: HTTP error, timeout, invalid JSON, or a JSON body with an `error` field all throw `ReviewProviderException` with a short message. A valid response with no `reviews` is an empty list, not an error. (The caller in M7 catches the exception per business.)
+4. Errors: HTTP error, timeout, invalid JSON, or a JSON body with an `error` field all throw `ReviewProviderException` with a short message. A valid response with no `reviews` is an empty list, not an error. An `error` body that says there are no results (case-insensitive match on "hasn't returned any results" or "no results") is also an empty list (decision 40); every other `error` body throws. (The caller in M7 catches the exception per business.)
 5. Logging: never log the `api_key`. If a URL is logged, remove that parameter first.
 6. A configuration properties class for the above, bound from environment variables. `SERPAPI_KEY` is only required when the provider is used.
 7. Copy the two sample files from `reference/` into `backend/src/test/resources/` for tests (keep `reference/` itself unchanged).
