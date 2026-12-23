@@ -6,7 +6,11 @@ Start only after M5 is merged. Branch `m6-business-check` from `main`.
 
 ## Tasks
 
-1. Flyway `V2__reviews_reviewed_at.sql`: add `reviews.reviewed_at timestamptz null`. Update the `Review` entity. (First migration that really runs on Supabase; Rani must approve the SQL in the plan.)
+1. Flyway `V2__schema_fixes.sql` (first migration that really runs on Supabase; Rani must approve the SQL in the plan):
+   - add `reviews.reviewed_at timestamptz null`
+   - `alter table businesses alter column telegram_chat_id drop not null`
+   - `drop index if exists reviews_review_id_idx` (the global unique index on review_id alone; uniqueness stays on `(business_id, review_id)`)
+   Update the entities.
 2. `BusinessCheckService.check(Business)` returns `CheckResult` (`status`, `fetched`, `alerted`, `baselineSaved`). Statuses: `DONE`, `SKIPPED_NO_CHAT`, `NO_REVIEWS`.
 3. Flow:
    1. If the business has no `telegram_chat_id`, return `SKIPPED_NO_CHAT`. Nothing is fetched or saved (decision 23).
@@ -14,7 +18,7 @@ Start only after M5 is merged. Branch `m6-business-check` from `main`.
    3. Load saved review ids for the business. Run `ReviewFilter` with the business `createdAt` as signup time.
    4. For each review in `toAlert` (newest first): `ReplySuggester.analyze` (a fallback is fine), then `AlertSender.send`, then save the review with `alerted=true`. If send throws, stop the alert loop, do not save that review, and remember that the run had a failure.
    5. Save `toBaseline` with `alerted=false` **only if no alert failed in step 4** (decision 22).
-4. Saving a review: reviewer name, text, rating, sentiment from stars, severity score, suggested reply (null if fallback), `alerted`, `review_id`, `business_id`, `reviewed_at` from the review's date. Use an insert that ignores conflicts on `(business_id, review_id)`, never an update.
+4. Saving a review: reviewer name, text, rating, sentiment from stars, severity score, suggested reply (null if fallback), `alerted`, `review_id`, `business_id`, `reviewed_at` from the review's date. Use `INSERT ... ON CONFLICT (business_id, review_id) DO NOTHING` with that explicit conflict target. Never a bare `ON CONFLICT DO NOTHING`, so any other constraint failure raises an error instead of being swallowed.
 5. If the database save fails after Telegram succeeded, retry the save once, then log an error (without review text) and continue. A duplicate alert on the next run is accepted (decision 24).
 6. Log one line per check: business id, counts, status. No review text, no chat id.
 7. After a failed alert the method throws `AlertDeliveryException` (after finishing what could be saved), so the scheduler can count it as a failed business.
@@ -30,6 +34,8 @@ Start only after M5 is merged. Branch `m6-business-check` from `main`.
 - Business without chat id: `SKIPPED_NO_CHAT`, provider never called.
 - Provider throws: exception propagates, nothing saved.
 - Empty provider list: `NO_REVIEWS`.
+- The same `review_id` saved for two different businesses works (both rows exist).
+- A business with a null `telegram_chat_id` can be saved and returns `SKIPPED_NO_CHAT`.
 
 ## Done when
 
