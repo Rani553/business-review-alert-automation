@@ -39,3 +39,4 @@ Status: DECIDED, ASSUMED (Claude assumed it, Rani must confirm), OPEN.
 | 33 | Paid price 199 rupees per year, set in config | OPEN | Hourly checks cost about 720 searches per business per month. Decide before M12. |
 | 34 | Deployment host | OPEN | The scheduler needs an always-on process; a host that sleeps will miss checks. Decide at the M15 plan. |
 | 35 | What the existing `index.html` becomes (landing page, dashboard base, or dropped) | OPEN | Decide at the M13 plan after Claude Code reads it. It must never call Supabase directly. |
+| 36 | Flyway creates `flyway_schema_history` on Supabase; RLS is enabled on it by Rani after the first run | DECIDED | Baseline needs the table; the spec line was reworded accordingly. |
