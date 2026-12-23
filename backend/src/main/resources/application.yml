@@ -37,3 +37,8 @@ app:
     timeout: 20s
     # Only needed when the suggester is used; checked at call time, not at startup.
     api-key: ${GROQ_API_KEY:}
+  telegram:
+    base-url: https://api.telegram.org
+    timeout: 15s
+    # Only needed when the sender is used; checked at call time, not at startup.
+    bot-token: ${TELEGRAM_BOT_TOKEN:}
