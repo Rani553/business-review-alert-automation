@@ -40,3 +40,5 @@ Status: DECIDED, ASSUMED (Claude assumed it, Rani must confirm), OPEN.
 | 34 | Deployment host | OPEN | The scheduler needs an always-on process; a host that sleeps will miss checks. Decide at the M15 plan. |
 | 35 | What the existing `index.html` becomes (landing page, dashboard base, or dropped) | OPEN | Decide at the M13 plan after Claude Code reads it. It must never call Supabase directly. |
 | 36 | Flyway creates `flyway_schema_history` on Supabase; RLS is enabled on it by Rani after the first run | DECIDED | Baseline needs the table; the spec line was reworded accordingly. |
+| 37 | `businesses.telegram_chat_id` is NOT NULL in the real database; V2 (M6) drops NOT NULL | DECIDED | M9 creates businesses without a chat id; M10 sets it later. |
+| 38 | The unique index `reviews_review_id_idx` on `review_id` alone is kept in V1 (it matches the real database) and dropped in V2 (M6) | DECIDED | Uniqueness belongs on (business_id, review_id). A global unique index would make the same Google review fail to save for a second business, and with a bare ON CONFLICT DO NOTHING it would be dropped silently and alerts would repeat every hour. |
