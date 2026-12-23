@@ -54,6 +54,7 @@ The app loads the root `.env` from its working directory: `./.env` when started 
 - Run app, from the repo root: build once with `cd backend; .\mvnw.cmd package -DskipTests; cd ..`, then `java -jar backend\target\review-alert-0.0.1-SNAPSHOT.jar`
 - Run app, from IntelliJ: open `ReviewAlertApplication` and run it (or create a Spring Boot run configuration for it). Set Working directory to `$MODULE_WORKING_DIR$` (the `backend` folder, the default) or to the repo root. Leave the environment variables empty: the password stays in `.env`, never in the run configuration.
 - Run tests: `cd backend; .\mvnw.cmd test`. Docker Desktop must be running (repository tests start a throwaway PostgreSQL with Testcontainers). Tests use dummy database settings and never touch Supabase.
+- Low memory: on this machine the JVM sometimes crashes with "There is insufficient memory for the Java Runtime Environment to continue" (it writes `hs_err_pid*.log` and `replay_pid*.log`; delete them, they are not for git). Closing other heavy programs (browser tabs, extra IDE windows) helps. If it still happens, run Maven with less memory first: `$env:MAVEN_OPTS = "-Xmx384m -XX:TieredStopAtLevel=1 -XX:ReservedCodeCacheSize=48m -XX:+UseSerialGC"`
 
 ## Rules for code
 
