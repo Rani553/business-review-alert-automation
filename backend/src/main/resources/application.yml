@@ -31,3 +31,9 @@ app:
     timeout: 20s
     # Only needed when the provider is used; checked at call time, not at startup.
     api-key: ${SERPAPI_KEY:}
+  groq:
+    base-url: https://api.groq.com/openai/v1
+    model: ${GROQ_MODEL:openai/gpt-oss-120b}
+    timeout: 20s
+    # Only needed when the suggester is used; checked at call time, not at startup.
+    api-key: ${GROQ_API_KEY:}
