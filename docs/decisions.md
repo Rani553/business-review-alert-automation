@@ -23,6 +23,7 @@ Status: DECIDED, ASSUMED (Claude assumed it, Rani must confirm), OPEN.
 | 16 | Existing HTML file's role (landing page vs dashboard prototype) | OPEN | Waiting for Rani to share its code. |
 | 18 | Only the first page of SerpApi reviews is read; no pagination in the MVP | ASSUMED | Newest reviews are enough for hourly checks. One search per business per run. |
 | 19 | Saved review ids are loaded without a limit (the n8n prototype used the newest 200) | ASSUMED | Correctness first; revisit if a business has thousands of reviews. |
+| 20 | The dashboard needs the date of the review itself, not only the time we saved it | DECIDED (see 25) | Solved by the `reviewed_at` column added in Flyway V2 (M6). |
 | 21 | Java field `placeId` maps to column `maps_url` | DECIDED | Column holds the Google place id; renaming it is not worth a migration now. |
 | 22 | Alert order: Telegram first, then save as alerted. Baseline reviews are saved only if every alert of that run succeeded | DECIDED | If a first-run alert fails but baseline is saved, the old negative review would never alert again (it is older than signup time). |
 | 23 | A business without `telegram_chat_id` is skipped entirely: nothing is fetched or saved | DECIDED | Otherwise the first-run alert is lost before the owner connects Telegram. |
