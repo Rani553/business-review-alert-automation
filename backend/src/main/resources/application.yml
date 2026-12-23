@@ -24,3 +24,10 @@ spring:
   flyway:
     baseline-on-migrate: true
     baseline-version: 1
+
+app:
+  serpapi:
+    base-url: https://serpapi.com
+    timeout: 20s
+    # Only needed when the provider is used; checked at call time, not at startup.
+    api-key: ${SERPAPI_KEY:}
