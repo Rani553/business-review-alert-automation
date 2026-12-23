@@ -31,7 +31,7 @@ The host comes from the Supabase dashboard: Connect, Session pooler. If `.env` i
 
 - [ ] App starts with `.env` set and logs the two existing businesses (Mashi Biryani World, Tunday Kababi)
 - [ ] App stops with a clear message when `DB_PASSWORD` is missing
-- [ ] Flyway reports baseline on the Supabase database and the schema is unchanged (nothing created or altered)
+- [ ] Flyway reports baseline on the Supabase database; `businesses` and `reviews` are not changed, and the only new object is `flyway_schema_history` (Rani enables RLS on it after the first run)
 - [ ] `ddl-auto=validate` passes, so entities match the tables
 - [ ] Tests pass on a throwaway PostgreSQL, not on Supabase
 - [ ] `git grep` finds no password, key or JDBC string with credentials in the branch

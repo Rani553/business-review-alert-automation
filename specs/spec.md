@@ -53,7 +53,7 @@ Input: fetched reviews, set of already-saved review ids for the business, busine
 
 Flyway migrations (V1 is the baseline of the existing tables):
 
-- V2 (M6): `reviews.reviewed_at timestamptz null`
+- V2 (M6): `V2__schema_fixes.sql`: add `reviews.reviewed_at timestamptz null`; drop NOT NULL on `businesses.telegram_chat_id`; drop index `reviews_review_id_idx`
 - V3 (M8): table `owners` (id, email unique lowercase, password_hash, created_at); `businesses.owner_id` references owners, nullable
 - V4 (M10): table `telegram_link_tokens` (id, business_id, token_hash unique, created_at, expires_at, used_at)
 - V5 (M11): `owners.plan` ('FREE' or 'PAID', default 'FREE'), `owners.plan_expires_at timestamptz null`, `businesses.last_checked_at timestamptz null`

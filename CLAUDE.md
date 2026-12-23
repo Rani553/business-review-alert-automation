@@ -46,10 +46,15 @@ backend/     Spring Boot app
 
 ## Commands
 
-Fill this with the real commands at the end of M0 and keep it current.
+Keep this current. Commands are for PowerShell. Needs Java 21 and a `.env` file in the repo root with `DB_URL`, `DB_USER`, `DB_PASSWORD` (see `.env.example`).
 
-- Run app: (to be filled)
-- Run tests: (to be filled)
+The app loads the root `.env` from its working directory: `./.env` when started from the repo root, `../.env` when started from `backend/`. Either works. The app stops with a clear message when one of the three settings is missing.
+
+- Run app, from `backend/`: `.\mvnw.cmd spring-boot:run`
+- Run app, from the repo root: build once with `cd backend; .\mvnw.cmd package -DskipTests; cd ..`, then `java -jar backend\target\review-alert-0.0.1-SNAPSHOT.jar`
+- Run app, from IntelliJ: open `ReviewAlertApplication` and run it (or create a Spring Boot run configuration for it). Set Working directory to `$MODULE_WORKING_DIR$` (the `backend` folder, the default) or to the repo root. Leave the environment variables empty: the password stays in `.env`, never in the run configuration.
+- Run tests: `cd backend; .\mvnw.cmd test`. Docker Desktop must be running (repository tests start a throwaway PostgreSQL with Testcontainers). Tests use dummy database settings and never touch Supabase.
+- Low memory: on this machine the JVM sometimes crashes with "There is insufficient memory for the Java Runtime Environment to continue" (it writes `hs_err_pid*.log` and `replay_pid*.log`; delete them, they are not for git). Closing other heavy programs (browser tabs, extra IDE windows) helps. If it still happens, run Maven with less memory first: `$env:MAVEN_OPTS = "-Xmx384m -XX:TieredStopAtLevel=1 -XX:ReservedCodeCacheSize=48m -XX:+UseSerialGC"`
 
 ## Rules for code
 
