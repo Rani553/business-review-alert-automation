@@ -52,7 +52,8 @@ abstract class AuthApiTests {
     static class CommonBeans {
 
         @Bean
-        MutableClock clock() {
+        @Primary
+        MutableClock testClock() {
             return new MutableClock(START);
         }
 
