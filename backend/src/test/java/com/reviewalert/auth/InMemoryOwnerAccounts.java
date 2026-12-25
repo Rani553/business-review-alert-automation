@@ -38,6 +38,11 @@ public final class InMemoryOwnerAccounts implements OwnerAccounts {
         return account;
     }
 
+    /** Deletes an owner, to test a token whose owner no longer exists. */
+    public synchronized void remove(String email) {
+        byEmail.remove(email);
+    }
+
     public synchronized int count() {
         return byEmail.size();
     }
