@@ -50,7 +50,7 @@ Keep this current. Commands are for PowerShell. Needs Java 21 and a `.env` file 
 
 **Local runs must keep the hourly job off: put `APP_SCHEDULER_ENABLED=false` in your `.env`** (it is in `.env.example`). Every hourly cycle spends real SerpApi searches and can send real Telegram messages. Set it to `true` only on the deployed server. Only one instance of the app may run at a time.
 
-The app loads the root `.env` from its working directory: `./.env` when started from the repo root, `../.env` when started from `backend/`. Either works. The app stops with a clear message naming every missing setting (never a value). `DB_URL`, `DB_USER` and `DB_PASSWORD` are always required. `SERPAPI_KEY`, `GROQ_API_KEY` and `TELEGRAM_BOT_TOKEN` are also required when the hourly job is on (`APP_SCHEDULER_ENABLED` not `false`) and in run-once mode.
+The app loads the root `.env` from its working directory: `./.env` when started from the repo root, `../.env` when started from `backend/`. Either works. The app stops with a clear message naming every missing setting (never a value). `DB_URL`, `DB_USER` and `DB_PASSWORD` are always required. `SERPAPI_KEY`, `GROQ_API_KEY` and `TELEGRAM_BOT_TOKEN` are also required when the hourly job is on (`APP_SCHEDULER_ENABLED` not `false`) and in run-once mode. `JWT_SECRET` (at least 32 bytes) is required whenever the web server starts, which is every normal run but **not** run-once mode, which starts without a web server. Make one with the PowerShell line in `.env.example` and never paste it anywhere.
 
 - Run app, from `backend/`: `.\mvnw.cmd spring-boot:run`
 - Run app, from the repo root: build once with `cd backend; .\mvnw.cmd package -DskipTests; cd ..`, then `java -jar backend\target\review-alert-0.0.1-SNAPSHOT.jar`
@@ -66,6 +66,47 @@ The app loads the root `.env` from its working directory: `./.env` when started 
   delete from reviews where business_id = 14;
   ```
   Run once. Pass: exactly one Telegram message, the number of rows for business 14 equals `fetched` in the log, and exactly one row has `alerted = true`. Run once again: `alerted=0 baselineSaved=0`, no message, no new rows. Afterwards `update businesses set status = 'active' where id = 15;`.
+- Try the owner API by hand (signup, login, `/api/me`). Start the app as above with `APP_SCHEDULER_ENABLED=false` and `JWT_SECRET` in `.env` (log shows `Hourly job is OFF` and `Tomcat started on port 8080`; no SerpApi, Groq or Telegram call is made), then in a second PowerShell window:
+  ```powershell
+  $base = "http://localhost:8080"
+
+  function Call([string]$Method, [string]$Path, [string]$Json = $null, [string]$Token = $null) {
+      $req = @{ Uri = "$base$Path"; Method = $Method; UseBasicParsing = $true; ContentType = "application/json" }
+      if ($Json)  { $req.Body = $Json }
+      if ($Token) { $req.Headers = @{ Authorization = "Bearer $Token" } }
+      try {
+          $r = Invoke-WebRequest @req
+          "{0}  {1}" -f [int]$r.StatusCode, $r.Content
+      } catch {
+          "{0}  {1}" -f [int]$_.Exception.Response.StatusCode, $_.ErrorDetails.Message
+      }
+  }
+
+  Call POST /api/auth/signup '{"email":"Manual-Test@Example.com","password":"correct-horse-battery"}'   # 201 + token (capitals on purpose)
+  $login = Invoke-RestMethod -Method Post -Uri "$base/api/auth/login" -ContentType "application/json" -Body '{"email":"manual-test@example.com","password":"correct-horse-battery"}'
+  $token = $login.token
+  Call GET /api/me $null $token                                                                            # 200 {"id":N,"email":"manual-test@example.com"}
+  Call GET /api/me                                                                                          # 401 Authentication required
+  Call POST /api/auth/login '{"email":"manual-test@example.com","password":"wrong-password-1"}'            # 401 Invalid email or password
+  Call POST /api/auth/login '{"email":"nobody@example.com","password":"wrong-password-1"}'                 # 401, exactly the same body
+  Call POST /api/auth/signup '{"email":"MANUAL-TEST@example.com","password":"correct-horse-battery"}'      # 409
+  Call POST /api/auth/signup '{"email":"other@example.com","password":"short"}'                            # 400, names the field, no value
+  ```
+  The login limit last, because it blocks that email on your address for 15 minutes (restart the app to reset it): `1..6 | ForEach-Object { Call POST /api/auth/login '{"email":"manual-test@example.com","password":"wrong-password-1"}' }` gives 401 five times and then 429. Clean up in the Supabase SQL Editor: `delete from owners where email = 'manual-test@example.com';`
+- Your own owner account, once. Sign up with a password typed hidden, so it stays out of the shell history, then give the two prototype businesses to that owner with the SQL below (run it yourself, in the Supabase SQL Editor; it only touches rows whose `owner_id` is still empty). At M11 remember to set this owner to the paid plan, because businesses with an owner stop counting as "no owner means paid" (decision 32):
+  ```powershell
+  $pw = Read-Host "Password" -AsSecureString
+  $plain = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($pw))
+  $body = @{ email = "your-real-email@example.com"; password = $plain } | ConvertTo-Json
+  Invoke-RestMethod -Method Post -Uri "$base/api/auth/signup" -ContentType "application/json" -Body $body | Out-Null
+  ```
+  ```sql
+  update businesses
+     set owner_id = (select id from owners where email = 'your-real-email@example.com')
+   where id in (14, 15) and owner_id is null;
+
+  select id, business_name, owner_id from businesses where id in (14, 15);
+  ```
 - Run tests: `cd backend; .\mvnw.cmd test`. Docker Desktop must be running (repository tests start a throwaway PostgreSQL with Testcontainers). Tests use dummy database settings and never touch Supabase.
 - Live SerpApi test (optional, makes one real search, never runs by default or in CI). In a PowerShell window, set the three variables for that session only, run the test, then clear them:
   ```powershell

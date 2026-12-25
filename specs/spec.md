@@ -78,4 +78,4 @@ API (all under `/api`, JWT required except signup, login and the Razorpay webhoo
 - `POST /businesses/{id}/telegram-link`, `DELETE /businesses/{id}/telegram`
 - `POST /billing/orders`, `POST /billing/verify`, `POST /billing/webhook`
 
-Rules that apply to every endpoint: an owner can only see or change their own businesses (others return 404); responses never contain `telegram_chat_id`, password hashes, tokens or keys.
+Rules that apply to every endpoint: an owner can only see or change their own businesses (others return 404); responses never contain `telegram_chat_id`, password hashes, tokens (except the login JWT) or keys.
