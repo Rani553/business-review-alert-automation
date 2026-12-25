@@ -108,6 +108,8 @@
 						<DB_URL>jdbc:postgresql://unused-in-tests:5432/unused</DB_URL>
 						<DB_USER>test</DB_USER>
 						<DB_PASSWORD>test</DB_PASSWORD>
+						<!-- Tests never start the hourly job -->
+						<APP_SCHEDULER_ENABLED>false</APP_SCHEDULER_ENABLED>
 					</environmentVariables>
 				</configuration>
 			</plugin>
