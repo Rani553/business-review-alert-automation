@@ -1,4 +1,5 @@
 org.springframework.boot.EnvironmentPostProcessor=\
 com.reviewalert.config.RequiredSettingsPostProcessor
 org.springframework.boot.diagnostics.FailureAnalyzer=\
-com.reviewalert.config.MissingConfigurationFailureAnalyzer
+com.reviewalert.config.MissingConfigurationFailureAnalyzer,\
+com.reviewalert.config.InvalidConfigurationFailureAnalyzer

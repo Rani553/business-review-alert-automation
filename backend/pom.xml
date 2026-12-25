@@ -110,6 +110,8 @@
 						<DB_PASSWORD>test</DB_PASSWORD>
 						<!-- Tests never start the hourly job -->
 						<APP_SCHEDULER_ENABLED>false</APP_SCHEDULER_ENABLED>
+						<!-- Dummy login-token secret for tests that start a web environment -->
+						<JWT_SECRET>test-only-jwt-secret-not-for-real-use-0123456789</JWT_SECRET>
 					</environmentVariables>
 				</configuration>
 			</plugin>

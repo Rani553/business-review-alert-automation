@@ -22,6 +22,11 @@ public class MissingConfigurationFailureAnalyzer extends AbstractFailureAnalyzer
             action += " The hourly job and run-once mode need these keys. For normal local development "
                     + "set APP_SCHEDULER_ENABLED=false.";
         }
+        if (cause.getNames().contains(RequiredSettingsPostProcessor.JWT_SECRET)) {
+            action += " JWT_SECRET signs the login tokens, needs at least "
+                    + RequiredSettingsPostProcessor.JWT_SECRET_MIN_BYTES + " bytes, and is only needed when the web "
+                    + "server starts (not in run-once mode). " + SecretHint.HOW_TO_MAKE_ONE;
+        }
         return action;
     }
 }
