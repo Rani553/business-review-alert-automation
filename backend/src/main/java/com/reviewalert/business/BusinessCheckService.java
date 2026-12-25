@@ -5,10 +5,17 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 
 import com.reviewalert.ai.ReplySuggester;
+import com.reviewalert.ai.ReviewAnalysis;
+import com.reviewalert.alert.AlertDeliveryException;
+import com.reviewalert.alert.AlertMessage;
 import com.reviewalert.alert.AlertSender;
 import com.reviewalert.provider.ReviewProvider;
+import com.reviewalert.review.FilterResult;
+import com.reviewalert.review.NewReview;
 import com.reviewalert.review.ReviewData;
+import com.reviewalert.review.ReviewFilter;
 import com.reviewalert.review.ReviewStore;
+import com.reviewalert.review.Sentiment;
 
 /**
  * Checks one business: fetch its newest reviews, decide which ones alert, send the alerts and save
@@ -25,6 +32,7 @@ public class BusinessCheckService {
     private final ReviewStore store;
     private final ReplySuggester suggester;
     private final AlertSender sender;
+    private final ReviewFilter filter = new ReviewFilter();
 
     public BusinessCheckService(ReviewProvider provider, ReviewStore store, ReplySuggester suggester,
             AlertSender sender) {
@@ -36,6 +44,7 @@ public class BusinessCheckService {
 
     /**
      * @throws com.reviewalert.provider.ReviewProviderException when the reviews could not be fetched
+     * @throws AlertDeliveryException when an alert was not delivered, after everything that could be saved was saved
      */
     public CheckResult check(Business business) {
         if (!hasChat(business)) {
@@ -45,11 +54,78 @@ public class BusinessCheckService {
         if (fetched.isEmpty()) {
             return CheckResult.noReviews();
         }
-        throw new UnsupportedOperationException("Filtering, alerts and saving follow in the next commits");
+        int businessId = business.getId();
+        FilterResult plan = filter.apply(fetched, store.savedReviewIds(businessId), business.getCreatedAt());
+
+        AlertRun alerts = sendAlerts(business, plan.toAlert());
+        if (alerts.failure() != null) {
+            // Decision 22: the baseline is saved only when every alert of the run succeeded.
+            throw alerts.failure();
+        }
+        int baselineSaved = saveBaseline(businessId, plan.toBaseline());
+        return CheckResult.done(fetched.size(), alerts.sent(), baselineSaved);
+    }
+
+    /** Sends the alerts newest first and stops at the first one that Telegram does not accept. */
+    private AlertRun sendAlerts(Business business, List<ReviewData> toAlert) {
+        int sent = 0;
+        for (ReviewData review : toAlert) {
+            ReviewAnalysis analysis = suggester.analyze(business.getBusinessName(), review);
+            try {
+                sender.send(business.getTelegramChatId(), toMessage(business, review, analysis));
+            } catch (AlertDeliveryException e) {
+                return new AlertRun(sent, e);
+            }
+            sent++;
+            store.saveIfAbsent(alertedRow(business.getId(), review, analysis));
+        }
+        return new AlertRun(sent, null);
+    }
+
+    private int saveBaseline(int businessId, List<ReviewData> toBaseline) {
+        int saved = 0;
+        for (ReviewData review : toBaseline) {
+            if (store.saveIfAbsent(baselineRow(businessId, review))) {
+                saved++;
+            }
+        }
+        return saved;
+    }
+
+    private static AlertMessage toMessage(Business business, ReviewData review, ReviewAnalysis analysis) {
+        return new AlertMessage(business.getBusinessName(), review.reviewerName(), review.starRating(),
+                review.reviewText(), analysis.suggestedReply());
+    }
+
+    private static NewReview alertedRow(int businessId, ReviewData review, ReviewAnalysis analysis) {
+        return row(businessId, review, analysis.severityScore(), analysis.suggestedReply(), true);
+    }
+
+    /** Baseline reviews are not analysed: no Groq call, so no severity score and no reply. */
+    private static NewReview baselineRow(int businessId, ReviewData review) {
+        return row(businessId, review, null, null, false);
+    }
+
+    private static NewReview row(int businessId, ReviewData review, Integer severity, String reply, boolean alerted) {
+        return new NewReview(businessId, review.reviewId(), review.reviewerName(), textOf(review),
+                review.starRating(), sentimentOf(review.starRating()), severity, reply, alerted, review.isoDate());
+    }
+
+    /** The review_text column is NOT NULL. */
+    private static String textOf(ReviewData review) {
+        return review.reviewText() == null ? "" : review.reviewText();
+    }
+
+    /** Sentiment from the stars. An odd rating is clamped to 1 to 5 first, because fromStars throws for it. */
+    private static String sentimentOf(int stars) {
+        return Sentiment.fromStars(Math.clamp(stars, 1, 5)).label();
     }
 
     private static boolean hasChat(Business business) {
         String chatId = business.getTelegramChatId();
         return chatId != null && !chatId.isBlank();
+    }
+
+    private record AlertRun(int sent, AlertDeliveryException failure) {
     }
 }
