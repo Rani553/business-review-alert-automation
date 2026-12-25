@@ -48,11 +48,24 @@ backend/     Spring Boot app
 
 Keep this current. Commands are for PowerShell. Needs Java 21 and a `.env` file in the repo root with `DB_URL`, `DB_USER`, `DB_PASSWORD` (see `.env.example`).
 
-The app loads the root `.env` from its working directory: `./.env` when started from the repo root, `../.env` when started from `backend/`. Either works. The app stops with a clear message when one of the three settings is missing.
+**Local runs must keep the hourly job off: put `APP_SCHEDULER_ENABLED=false` in your `.env`** (it is in `.env.example`). Every hourly cycle spends real SerpApi searches and can send real Telegram messages. Set it to `true` only on the deployed server. Only one instance of the app may run at a time.
+
+The app loads the root `.env` from its working directory: `./.env` when started from the repo root, `../.env` when started from `backend/`. Either works. The app stops with a clear message naming every missing setting (never a value). `DB_URL`, `DB_USER` and `DB_PASSWORD` are always required. `SERPAPI_KEY`, `GROQ_API_KEY` and `TELEGRAM_BOT_TOKEN` are also required when the hourly job is on (`APP_SCHEDULER_ENABLED` not `false`) and in run-once mode.
 
 - Run app, from `backend/`: `.\mvnw.cmd spring-boot:run`
 - Run app, from the repo root: build once with `cd backend; .\mvnw.cmd package -DskipTests; cd ..`, then `java -jar backend\target\review-alert-0.0.1-SNAPSHOT.jar`
 - Run app, from IntelliJ: open `ReviewAlertApplication` and run it (or create a Spring Boot run configuration for it). Set Working directory to `$MODULE_WORKING_DIR$` (the `backend` folder, the default) or to the repo root. Leave the environment variables empty: the password stays in `.env`, never in the run configuration.
+- Run once (one real check cycle with real keys, then the app exits; exit code 0, or 1 when a business failed). It checks every active business, so set the ones you do not want to test to `paused` first. Needs all six settings in `.env`. From `backend/`:
+  ```powershell
+  .\mvnw.cmd spring-boot:run "-Dspring-boot.run.arguments=--app.run-once=true"
+  ```
+  From IntelliJ: put `--app.run-once=true` in Program arguments of the run configuration. The log shows one `Business check:` line per business and one `Review check cycle finished:` line. Real end-to-end test of Mashi Biryani World (business 14, with Business 15 paused), in the Supabase SQL Editor first:
+  ```sql
+  select id, business_name, telegram_chat_id, status from businesses where id in (14, 15);
+  update businesses set status = 'paused' where id = 15;
+  delete from reviews where business_id = 14;
+  ```
+  Run once. Pass: exactly one Telegram message, the number of rows for business 14 equals `fetched` in the log, and exactly one row has `alerted = true`. Run once again: `alerted=0 baselineSaved=0`, no message, no new rows. Afterwards `update businesses set status = 'active' where id = 15;`.
 - Run tests: `cd backend; .\mvnw.cmd test`. Docker Desktop must be running (repository tests start a throwaway PostgreSQL with Testcontainers). Tests use dummy database settings and never touch Supabase.
 - Live SerpApi test (optional, makes one real search, never runs by default or in CI). In a PowerShell window, set the three variables for that session only, run the test, then clear them:
   ```powershell
