@@ -35,6 +35,11 @@ class SchedulerPropertiesTest {
     }
 
     @Test
+    void aSwitchThatIsNullInCodeMeansOnToo() {
+        assertThat(new SchedulerProperties(null, Duration.ofSeconds(1)).enabled()).isTrue();
+    }
+
+    @Test
     void aBlankSwitchMeansTheDefaultWhichIsOn() {
         // APP_SCHEDULER_ENABLED= in .env gives an empty string, not a missing value
         assertThat(bind(Map.of("app.scheduler.enabled", "")).enabled()).isTrue();
