@@ -19,6 +19,10 @@ public final class MutableClock extends Clock {
         return new MutableClock(Instant.parse(isoInstant));
     }
 
+    public synchronized void set(Instant instant) {
+        now = instant;
+    }
+
     public synchronized void advance(Duration duration) {
         now = now.plus(duration);
     }
