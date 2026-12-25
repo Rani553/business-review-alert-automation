@@ -35,6 +35,10 @@ public class Business {
 
     private String status;
 
+    /** The owner who added the business. Null for the prototype businesses until their owner is assigned (decision 32). */
+    @Column(name = "owner_id")
+    private Integer ownerId;
+
     /** Stored as timestamp without time zone; the value is UTC (hibernate.jdbc.time_zone=UTC). */
     @Column(name = "created_at", insertable = false, updatable = false)
     @JdbcTypeCode(SqlTypes.TIMESTAMP)
@@ -68,6 +72,10 @@ public class Business {
 
     public String getEmail() {
         return email;
+    }
+
+    public Integer getOwnerId() {
+        return ownerId;
     }
 
     public String getStatus() {

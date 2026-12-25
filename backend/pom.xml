@@ -47,6 +47,15 @@
 			<artifactId>spring-boot-starter-webmvc</artifactId>
 		</dependency>
 		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-security</artifactId>
+		</dependency>
+		<!-- Nimbus JOSE: signs and checks the HS256 login tokens (decision 30) -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-oauth2-resource-server</artifactId>
+		</dependency>
+		<dependency>
 			<groupId>org.flywaydb</groupId>
 			<artifactId>flyway-database-postgresql</artifactId>
 		</dependency>
@@ -74,6 +83,11 @@
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-webmvc-test</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-security-test</artifactId>
 			<scope>test</scope>
 		</dependency>
 		<dependency>
@@ -110,6 +124,8 @@
 						<DB_PASSWORD>test</DB_PASSWORD>
 						<!-- Tests never start the hourly job -->
 						<APP_SCHEDULER_ENABLED>false</APP_SCHEDULER_ENABLED>
+						<!-- Dummy login-token secret for tests that start a web environment -->
+						<JWT_SECRET>test-only-jwt-secret-not-for-real-use-0123456789</JWT_SECRET>
 					</environmentVariables>
 				</configuration>
 			</plugin>

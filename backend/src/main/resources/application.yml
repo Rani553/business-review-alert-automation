@@ -17,6 +17,8 @@ spring:
   jpa:
     hibernate:
       ddl-auto: validate
+    # No database access while a response is written: the controllers read what they need and return.
+    open-in-view: false
     properties:
       hibernate:
         jdbc:
@@ -48,3 +50,7 @@ app:
     enabled: ${APP_SCHEDULER_ENABLED:true}
     cron: "0 0 * * * *"
     pause-between-businesses: 2s
+  jwt:
+    # Needed when the web server starts (checked at startup, at least 32 bytes). Not needed in run-once mode.
+    secret: ${JWT_SECRET:}
+    expiry: 24h
