@@ -160,6 +160,25 @@ class RequiredSettingsPostProcessorTest {
     }
 
     @Test
+    void theActionUsesThePluralForSeveralNamesAndTheSingularForOne() {
+        var several = new MissingConfigurationFailureAnalyzer().analyze(
+                new MissingConfigurationException(java.util.List.of("SERPAPI_KEY", "GROQ_API_KEY")));
+        var one = new MissingConfigurationFailureAnalyzer().analyze(
+                new MissingConfigurationException(java.util.List.of("DB_URL")));
+
+        assertThat(several.getAction()).contains("set them as environment variables");
+        assertThat(one.getAction()).contains("set it as an environment variable,");
+    }
+
+    @Test
+    void theHintSaysThatRunOnceNeedsTheKeysToo() {
+        var analysis = new MissingConfigurationFailureAnalyzer()
+                .analyze(new MissingConfigurationException(java.util.List.of("GROQ_API_KEY")));
+
+        assertThat(analysis.getAction()).contains("run-once mode need").contains("APP_SCHEDULER_ENABLED=false");
+    }
+
+    @Test
     void theAnalysisOnlyMentionsTheSwitchWhenAJobKeyIsMissing() {
         var analysis = new MissingConfigurationFailureAnalyzer()
                 .analyze(new MissingConfigurationException(java.util.List.of("DB_URL")));

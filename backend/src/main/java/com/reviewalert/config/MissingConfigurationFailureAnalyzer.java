@@ -15,11 +15,12 @@ public class MissingConfigurationFailureAnalyzer extends AbstractFailureAnalyzer
     }
 
     private static String action(MissingConfigurationException cause) {
+        String asVariable = cause.getNames().size() == 1 ? "it as an environment variable," : "them as environment variables,";
         String action = "Add " + String.join(", ", cause.getNames()) + " to the .env file in the repo root "
-                + "(see .env.example), or set it as an environment variable, then start the app again.";
+                + "(see .env.example), or set " + asVariable + " then start the app again.";
         if (cause.getNames().stream().anyMatch(RequiredSettingsPostProcessor.JOB_KEYS::contains)) {
-            action += " For local development you can set APP_SCHEDULER_ENABLED=false: the hourly job "
-                    + "is the only part that needs these keys.";
+            action += " The hourly job and run-once mode need these keys. For normal local development "
+                    + "set APP_SCHEDULER_ENABLED=false.";
         }
         return action;
     }
