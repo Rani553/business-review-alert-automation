@@ -27,7 +27,8 @@ public class Business {
     @Column(name = "maps_url", nullable = false)
     private String placeId;
 
-    @Column(name = "telegram_chat_id", nullable = false)
+    /** Null until the owner connects Telegram (decision 37). */
+    @Column(name = "telegram_chat_id")
     private String telegramChatId;
 
     private String email;

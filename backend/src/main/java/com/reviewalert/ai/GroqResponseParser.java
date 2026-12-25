@@ -1,5 +1,7 @@
 package com.reviewalert.ai;
 
+import com.reviewalert.util.TextCut;
+
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;

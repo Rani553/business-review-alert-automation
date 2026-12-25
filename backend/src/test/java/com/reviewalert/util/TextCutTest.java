@@ -1,4 +1,4 @@
-package com.reviewalert.ai;
+package com.reviewalert.util;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

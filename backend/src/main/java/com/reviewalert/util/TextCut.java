@@ -1,13 +1,13 @@
-package com.reviewalert.ai;
+package com.reviewalert.util;
 
 /** Cutting text to a length in Java characters. */
-final class TextCut {
+public final class TextCut {
 
     private TextCut() {
     }
 
     /** Cuts to {@code max} Java characters without splitting a surrogate pair (an emoji). */
-    static String cut(String text, int max) {
+    public static String cut(String text, int max) {
         if (text.length() <= max) {
             return text;
         }

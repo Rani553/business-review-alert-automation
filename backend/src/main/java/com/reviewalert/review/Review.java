@@ -46,6 +46,10 @@ public class Review {
 
     private Boolean alerted;
 
+    /** The date of the review itself (timestamptz). Null for rows saved before V2. */
+    @Column(name = "reviewed_at")
+    private Instant reviewedAt;
+
     /** Stored as timestamp without time zone; the value is UTC (hibernate.jdbc.time_zone=UTC). */
     @Column(name = "created_at", insertable = false, updatable = false)
     @JdbcTypeCode(SqlTypes.TIMESTAMP)
@@ -101,6 +105,10 @@ public class Review {
 
     public Boolean getAlerted() {
         return alerted;
+    }
+
+    public Instant getReviewedAt() {
+        return reviewedAt;
     }
 
     public Instant getCreatedAt() {

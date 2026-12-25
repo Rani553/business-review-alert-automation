@@ -1,5 +1,7 @@
 package com.reviewalert.alert;
 
+import com.reviewalert.util.TextCut;
+
 /**
  * Builds the plain alert text. There is no Telegram parse mode, so nothing in a name or a review
  * needs escaping.
@@ -42,18 +44,8 @@ final class AlertTextFormatter {
         return reply == null || reply.isBlank() ? NO_SUGGESTION : cut(reply.strip(), MAX_BODY_CHARS);
     }
 
-    /**
-     * Cuts to {@code max} Java characters and adds an ellipsis. Never splits a surrogate pair (an emoji).
-     * A copy of {@code ai.TextCut} on purpose: it is merged into one shared helper in M6.
-     */
+    /** Cuts to {@code max} Java characters (never splitting an emoji) and adds an ellipsis when it cut. */
     private static String cut(String text, int max) {
-        if (text.length() <= max) {
-            return text;
-        }
-        int end = max;
-        if (Character.isHighSurrogate(text.charAt(end - 1))) {
-            end--;
-        }
-        return text.substring(0, end) + ELLIPSIS;
+        return text.length() <= max ? text : TextCut.cut(text, max) + ELLIPSIS;
     }
 }

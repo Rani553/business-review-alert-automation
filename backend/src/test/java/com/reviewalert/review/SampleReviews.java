@@ -15,22 +15,22 @@ import tools.jackson.databind.json.JsonMapper;
  * {@link ReviewData}, in the order SerpApi returned them (newest first). Built straight from the
  * JSON so the filter tests do not depend on the provider code.
  */
-final class SampleReviews {
+public final class SampleReviews {
 
     private static final JsonMapper MAPPER = JsonMapper.builder().build();
 
     private SampleReviews() {
     }
 
-    static List<ReviewData> mashi() {
+    public static List<ReviewData> mashi() {
         return load("serpapi-sample-mashi-biryani.json");
     }
 
-    static List<ReviewData> tunday() {
+    public static List<ReviewData> tunday() {
         return load("serpapi-sample-tunday-kababi.json");
     }
 
-    static ReviewData byName(List<ReviewData> reviews, String reviewerName) {
+    public static ReviewData byName(List<ReviewData> reviews, String reviewerName) {
         return reviews.stream()
                 .filter(review -> review.reviewerName().equals(reviewerName))
                 .findFirst()
