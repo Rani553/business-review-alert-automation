@@ -14,6 +14,7 @@ import com.reviewalert.alert.AlertMessage;
 import com.reviewalert.review.InMemoryReviewStore;
 import com.reviewalert.review.NewReview;
 import com.reviewalert.review.ReviewData;
+import com.reviewalert.review.ReviewStore;
 import com.reviewalert.review.SampleReviews;
 
 /** The check flow with fake provider, suggester and sender, and an in-memory store with the database's rules. */
@@ -285,6 +286,51 @@ class BusinessCheckServiceFlowTest {
 
         assertThat(store.row(1, "no-text").reviewText()).isEmpty();
         assertThat(sender.sent()).hasSize(1);
+    }
+
+    @Test
+    void theBusinessSignupTimeDecidesWhichNewNegativesAlert() {
+        provider.returning(SampleReviews.mashi());
+        service.check(business);
+        sender.sent().clear();
+        List<ReviewData> fetched = new ArrayList<>(SampleReviews.mashi());
+        fetched.addAll(0, List.of(
+                review("after-signup", "After", 1, "2026-09-20T10:00:00Z"),
+                review("on-signup", "On", 1, "2026-01-01T00:00:00Z"),
+                review("before-signup", "Before", 1, "2025-12-31T23:59:59Z")));
+        provider.returning(fetched);
+
+        CheckResult result = service.check(business);
+
+        assertThat(sender.sent()).extracting(sent -> sent.message().reviewerName()).containsExactly("After", "On");
+        assertThat(store.row(1, "before-signup").alerted()).isFalse();
+        assertThat(result).isEqualTo(CheckResult.done(8, 2, 1));
+    }
+
+    @Test
+    void baselineSavedCountsOnlyTheRowsThatWereReallyInserted() {
+        InMemoryReviewStore shared = new InMemoryReviewStore();
+        shared.saveIfAbsent(new NewReview(1, "p1", "A", "text", 5, "Positive", null, null, false, null));
+        ReviewStore losingTrackOfSavedIds = new ReviewStore() {
+            @Override
+            public java.util.Set<String> savedReviewIds(int businessId) {
+                return java.util.Set.of();
+            }
+
+            @Override
+            public boolean saveIfAbsent(NewReview review) {
+                return shared.saveIfAbsent(review);
+            }
+        };
+        provider.returning(List.of(
+                review("p1", "A", 5, "2026-09-10T10:00:00Z"),
+                review("p2", "B", 4, "2026-09-09T10:00:00Z")));
+
+        CheckResult result = new BusinessCheckService(provider, losingTrackOfSavedIds, suggester, sender)
+                .check(business);
+
+        assertThat(result).isEqualTo(CheckResult.done(2, 0, 1));
+        assertThat(shared.rows()).hasSize(2);
     }
 
     @Test
