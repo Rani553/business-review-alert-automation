@@ -42,3 +42,9 @@ app:
     timeout: 15s
     # Only needed when the sender is used; checked at call time, not at startup.
     bot-token: ${TELEGRAM_BOT_TOKEN:}
+  scheduler:
+    # false for local development, true only on the deployed server: every hourly cycle spends
+    # real SerpApi searches and can send real Telegram messages.
+    enabled: ${APP_SCHEDULER_ENABLED:true}
+    cron: "0 0 * * * *"
+    pause-between-businesses: 2s
