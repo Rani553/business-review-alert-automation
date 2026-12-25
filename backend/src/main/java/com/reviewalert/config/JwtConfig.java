@@ -56,6 +56,8 @@ public class JwtConfig {
         NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(jwtSecretKey).macAlgorithm(MacAlgorithm.HS256).build();
         JwtTimestampValidator timestamps = new JwtTimestampValidator(Duration.ZERO);
         timestamps.setClock(clock);
+        // A claim validator refuses a token that has no such claim at all. The predicates add that a
+        // subject may not be blank.
         decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(
                 timestamps,
                 new JwtClaimValidator<Instant>(JwtClaimNames.EXP, Objects::nonNull),

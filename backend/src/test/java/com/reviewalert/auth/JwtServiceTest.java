@@ -128,6 +128,16 @@ class JwtServiceTest {
     }
 
     @Test
+    void aSignedTokenWithABlankSubjectIsRejected() {
+        for (String blank : new String[] {"", "   "}) {
+            String token = TestTokens.signed(JWSAlgorithm.HS256, SECRET, blank, START, START.plus(Duration.ofHours(1)));
+
+            assertThatThrownBy(() -> decoder.decode(token)).as("subject '" + blank + "'")
+                    .isInstanceOf(JwtException.class);
+        }
+    }
+
+    @Test
     void aSignedTokenWithBothIsAccepted() {
         String token = TestTokens.signedWithout(SECRET, true, true, START);
 

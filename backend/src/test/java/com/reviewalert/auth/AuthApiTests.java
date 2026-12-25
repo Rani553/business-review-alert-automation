@@ -305,6 +305,19 @@ abstract class AuthApiTests {
     }
 
     @Test
+    void aLongerPasswordThatOnlyMatchesInTheFirst72BytesIsRefused() throws Exception {
+        String email = uniqueEmail();
+        String password72 = "p".repeat(72);
+        assertThat(status(signup(email, password72))).isEqualTo(201);
+
+        assertThat(status(login(email, password72))).isEqualTo(200);
+        MvcResult longer = login(email, password72 + "-and-more-that-bcrypt-would-ignore");
+
+        assertThat(status(longer)).isEqualTo(401);
+        assertThat(body(longer)).isEqualTo(INVALID_CREDENTIALS);
+    }
+
+    @Test
     void aLoginWithoutAnEmailOrPasswordIs400() throws Exception {
         MvcResult result = mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"email\":\"\"}")).andReturn();
