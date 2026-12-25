@@ -7,10 +7,20 @@ public class MissingConfigurationFailureAnalyzer extends AbstractFailureAnalyzer
 
     @Override
     protected FailureAnalysis analyze(Throwable rootFailure, MissingConfigurationException cause) {
-        return new FailureAnalysis(
-                "The required setting " + cause.getName() + " is not set.",
-                "Add " + cause.getName() + " to the .env file in the repo root (see .env.example), "
-                        + "or set it as an environment variable, then start the app again.",
-                cause);
+        String names = String.join(", ", cause.getNames());
+        String description = cause.getNames().size() == 1
+                ? "The required setting " + names + " is not set."
+                : "The required settings " + names + " are not set.";
+        return new FailureAnalysis(description, action(cause), cause);
+    }
+
+    private static String action(MissingConfigurationException cause) {
+        String action = "Add " + String.join(", ", cause.getNames()) + " to the .env file in the repo root "
+                + "(see .env.example), or set it as an environment variable, then start the app again.";
+        if (cause.getNames().stream().anyMatch(RequiredSettingsPostProcessor.JOB_KEYS::contains)) {
+            action += " For local development you can set APP_SCHEDULER_ENABLED=false: the hourly job "
+                    + "is the only part that needs these keys.";
+        }
+        return action;
     }
 }

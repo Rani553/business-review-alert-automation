@@ -1,15 +1,18 @@
 package com.reviewalert.config;
 
+import java.util.List;
+
+/** One or more required settings are missing. Only the names are kept, never a value. */
 public class MissingConfigurationException extends RuntimeException {
 
-    private final String name;
+    private final List<String> names;
 
-    public MissingConfigurationException(String name) {
-        super("Missing required setting " + name);
-        this.name = name;
+    public MissingConfigurationException(List<String> names) {
+        super("Missing required settings: " + String.join(", ", names));
+        this.names = List.copyOf(names);
     }
 
-    public String getName() {
-        return name;
+    public List<String> getNames() {
+        return names;
     }
 }
