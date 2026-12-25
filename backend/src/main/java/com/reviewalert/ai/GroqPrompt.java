@@ -1,6 +1,7 @@
 package com.reviewalert.ai;
 
 import com.reviewalert.review.ReviewData;
+import com.reviewalert.util.TextCut;
 
 /** Builds the two messages sent to Groq. The reviewer's name is never sent. */
 final class GroqPrompt {
