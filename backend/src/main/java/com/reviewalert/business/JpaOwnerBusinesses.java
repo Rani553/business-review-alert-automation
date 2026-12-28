@@ -11,9 +11,6 @@ import org.springframework.transaction.annotation.Transactional;
 @Component
 public class JpaOwnerBusinesses implements OwnerBusinesses {
 
-    /** The statuses an owner can see. A deleted business is gone for the API. */
-    static final List<String> VISIBLE = List.of("active", "paused");
-
     private final OwnerBusinessRepository businesses;
 
     public JpaOwnerBusinesses(OwnerBusinessRepository businesses) {
@@ -22,7 +19,7 @@ public class JpaOwnerBusinesses implements OwnerBusinesses {
 
     @Override
     public BusinessResponse create(int ownerId, String placeId, String businessName) {
-        if (businesses.existsByOwnerIdAndPlaceIdAndStatusIn(ownerId, placeId, VISIBLE)) {
+        if (businesses.existsByOwnerIdAndPlaceIdAndStatusIn(ownerId, placeId, BusinessStatus.VISIBLE)) {
             throw new DuplicatePlaceException();
         }
         Business saved;
@@ -30,7 +27,7 @@ public class JpaOwnerBusinesses implements OwnerBusinesses {
             saved = businesses.save(Business.forOwner(ownerId, businessName, placeId));
         } catch (DataIntegrityViolationException e) {
             // The unique index (V4) also catches two creates that arrive at the same moment.
-            if (businesses.existsByOwnerIdAndPlaceIdAndStatusIn(ownerId, placeId, VISIBLE)) {
+            if (businesses.existsByOwnerIdAndPlaceIdAndStatusIn(ownerId, placeId, BusinessStatus.VISIBLE)) {
                 throw new DuplicatePlaceException();
             }
             throw e;
@@ -41,19 +38,19 @@ public class JpaOwnerBusinesses implements OwnerBusinesses {
 
     @Override
     public List<BusinessResponse> list(int ownerId) {
-        return businesses.findByOwnerIdAndStatusInOrderByCreatedAtDescIdDesc(ownerId, VISIBLE).stream()
+        return businesses.findByOwnerIdAndStatusInOrderByCreatedAtDescIdDesc(ownerId, BusinessStatus.VISIBLE).stream()
                 .map(JpaOwnerBusinesses::toResponse).toList();
     }
 
     @Override
     public Optional<BusinessResponse> find(int ownerId, int id) {
-        return businesses.findByIdAndOwnerIdAndStatusIn(id, ownerId, VISIBLE).map(JpaOwnerBusinesses::toResponse);
+        return businesses.findByIdAndOwnerIdAndStatusIn(id, ownerId, BusinessStatus.VISIBLE).map(JpaOwnerBusinesses::toResponse);
     }
 
     @Override
     @Transactional
     public Optional<BusinessResponse> updateStatus(int ownerId, int id, String status) {
-        return businesses.findByIdAndOwnerIdAndStatusIn(id, ownerId, VISIBLE).map(business -> {
+        return businesses.findByIdAndOwnerIdAndStatusIn(id, ownerId, BusinessStatus.VISIBLE).map(business -> {
             business.setStatus(status);
             return toResponse(business);
         });

@@ -19,12 +19,14 @@ import com.reviewalert.config.ApiErrors;
 import com.reviewalert.config.ApiExceptionHandler;
 import com.reviewalert.config.JwtConfig;
 import com.reviewalert.config.SecurityConfig;
+import com.reviewalert.review.ReviewController;
+import com.reviewalert.review.ReviewService;
 
 /** The API tests on in-memory stores: the real filters, controllers and logic, no database, no Docker. */
-@WebMvcTest(controllers = {BusinessController.class, AuthController.class, MeController.class})
+@WebMvcTest(controllers = {BusinessController.class, ReviewController.class, AuthController.class, MeController.class})
 @Import({SecurityConfig.class, JwtConfig.class, JwtService.class, ApiErrors.class, ApiExceptionHandler.class,
     AuthService.class, LoginAttemptLimiter.class, CurrentOwner.class, BusinessService.class,
-    BusinessApiLocalTest.LocalBeans.class})
+    ReviewService.class, BusinessApiLocalTest.LocalBeans.class})
 class BusinessApiLocalTest extends BusinessApiTests {
 
     @TestConfiguration
@@ -44,10 +46,23 @@ class BusinessApiLocalTest extends BusinessApiTests {
         InMemoryOwnerBusinesses ownerBusinesses() {
             return new InMemoryOwnerBusinesses();
         }
+
+        @Bean
+        InMemoryBusinessReviews businessReviews(InMemoryOwnerBusinesses businesses) {
+            return new InMemoryBusinessReviews(businesses);
+        }
     }
 
     @Autowired
     InMemoryOwnerBusinesses businesses;
+
+    @Autowired
+    InMemoryBusinessReviews reviews;
+
+    @Override
+    void seedReview(int businessId, SeededReview review) {
+        reviews.seed(businessId, review);
+    }
 
     @Override
     int seedBusiness(Integer ownerId, String name, String placeId, String chatId, String status) {

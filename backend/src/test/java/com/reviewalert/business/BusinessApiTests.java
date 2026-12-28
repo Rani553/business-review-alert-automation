@@ -2,6 +2,9 @@ package com.reviewalert.business;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -40,6 +43,9 @@ abstract class BusinessApiTests {
 
     /** Changes the status column behind the API's back, as SQL would. */
     abstract void setStoredStatus(int id, String status);
+
+    /** Puts a review row into the store behind the API back. */
+    abstract void seedReview(int businessId, SeededReview review);
 
     @BeforeEach
     void createClient() {
@@ -392,6 +398,171 @@ abstract class BusinessApiTests {
         assertThat(ApiTestClient.body(api.delete("/api/businesses/999999", token))).isEqualTo(NOT_FOUND);
     }
 
+    // --- reviews ---
+
+    static final Instant DAY1 = Instant.parse("2026-12-01T09:00:00Z");
+
+    static Instant day(int n) {
+        return DAY1.plusSeconds(86400L * (n - 1));
+    }
+
+    List<String> reviewers(JsonNode page) {
+        List<String> names = new ArrayList<>();
+        page.get("items").forEach(item -> names.add(item.get("reviewerName").asString()));
+        return names;
+    }
+
+    @Test
+    void aBusinessWithoutReviewsHasAnEmptyFirstPage() throws Exception {
+        String token = api.newOwnerToken();
+        int id = createBusiness(token, newPlaceId(), "No reviews yet");
+
+        MvcResult result = api.get("/api/businesses/" + id + "/reviews", token);
+
+        assertThat(status(result)).isEqualTo(200);
+        assertThat(ApiTestClient.body(result))
+                .isEqualTo("{\"items\":[],\"page\":0,\"size\":20,\"totalElements\":0,\"totalPages\":0}");
+    }
+
+    @Test
+    void aReviewShowsExactlyTheSpecFields() throws Exception {
+        String token = api.newOwnerToken();
+        int id = createBusiness(token, newPlaceId(), "Fields");
+        seedReview(id, new SeededReview("Asha", 1, "Cold food", "Negative", 9, "Sorry about that", true,
+                Instant.parse("2026-12-05T10:15:30Z"), day(6)));
+
+        JsonNode item = ApiTestClient.json(api.get("/api/businesses/" + id + "/reviews", token)).get("items").get(0);
+
+        assertThat(item.propertyNames()).containsExactlyInAnyOrder("reviewerName", "rating", "text", "sentiment",
+                "severity", "suggestedReply", "alerted", "reviewedAt");
+        assertThat(item.get("reviewerName").asString()).isEqualTo("Asha");
+        assertThat(item.get("rating").asInt()).isEqualTo(1);
+        assertThat(item.get("text").asString()).isEqualTo("Cold food");
+        assertThat(item.get("sentiment").asString()).isEqualTo("Negative");
+        assertThat(item.get("severity").asInt()).isEqualTo(9);
+        assertThat(item.get("suggestedReply").asString()).isEqualTo("Sorry about that");
+        assertThat(item.get("alerted").asBoolean()).isTrue();
+        assertThat(Instant.parse(item.get("reviewedAt").asString())).isEqualTo(Instant.parse("2026-12-05T10:15:30Z"));
+    }
+
+    @Test
+    void aBaselineReviewShowsNullsForWhatWasNeverAnalysed() throws Exception {
+        String token = api.newOwnerToken();
+        int id = createBusiness(token, newPlaceId(), "Baseline");
+        seedReview(id, new SeededReview("Old Timer", 5, "Great", "Positive", null, null, false, null, day(2)));
+
+        JsonNode item = ApiTestClient.json(api.get("/api/businesses/" + id + "/reviews", token)).get("items").get(0);
+
+        assertThat(item.get("severity").isNull()).isTrue();
+        assertThat(item.get("suggestedReply").isNull()).isTrue();
+        assertThat(item.get("reviewedAt").isNull()).isTrue();
+        assertThat(item.get("alerted").asBoolean()).isFalse();
+    }
+
+    @Test
+    void reviewsAreNewestFirstByReviewDateThenSaveTimeWithUndatedOnesLast() throws Exception {
+        String token = api.newOwnerToken();
+        int id = createBusiness(token, newPlaceId(), "Order");
+        seedReview(id, SeededReview.at("R1 reviewed day3", day(3), day(20)));
+        seedReview(id, SeededReview.at("R2 reviewed day5 saved day11", day(5), day(11)));
+        seedReview(id, SeededReview.at("R3 undated saved day10", null, day(10)));
+        seedReview(id, SeededReview.at("R4 undated saved day9", null, day(9)));
+        seedReview(id, SeededReview.at("R5 reviewed day5 saved day12", day(5), day(12)));
+
+        JsonNode page = ApiTestClient.json(api.get("/api/businesses/" + id + "/reviews", token));
+
+        assertThat(reviewers(page)).containsExactly("R5 reviewed day5 saved day12", "R2 reviewed day5 saved day11",
+                "R1 reviewed day3", "R3 undated saved day10", "R4 undated saved day9");
+    }
+
+    @Test
+    void pagesDoNotOverlapAndTheTotalsAreRight() throws Exception {
+        String token = api.newOwnerToken();
+        int id = createBusiness(token, newPlaceId(), "Paging");
+        for (int n = 1; n <= 7; n++) {
+            seedReview(id, SeededReview.at("review " + n, day(n), day(n)));
+        }
+
+        JsonNode first = ApiTestClient.json(api.get("/api/businesses/" + id + "/reviews?page=0&size=3", token));
+        JsonNode second = ApiTestClient.json(api.get("/api/businesses/" + id + "/reviews?page=1&size=3", token));
+        JsonNode third = ApiTestClient.json(api.get("/api/businesses/" + id + "/reviews?page=2&size=3", token));
+        JsonNode beyond = ApiTestClient.json(api.get("/api/businesses/" + id + "/reviews?page=3&size=3", token));
+
+        assertThat(reviewers(first)).containsExactly("review 7", "review 6", "review 5");
+        assertThat(reviewers(second)).containsExactly("review 4", "review 3", "review 2");
+        assertThat(reviewers(third)).containsExactly("review 1");
+        assertThat(beyond.get("items")).isEmpty();
+        assertThat(first.get("page").asInt()).isZero();
+        assertThat(first.get("size").asInt()).isEqualTo(3);
+        assertThat(first.get("totalElements").asInt()).isEqualTo(7);
+        assertThat(first.get("totalPages").asInt()).isEqualTo(3);
+        assertThat(beyond.get("totalElements").asInt()).isEqualTo(7);
+    }
+
+    @Test
+    void theSizeDefaultsTo20AndMayBe50() throws Exception {
+        String token = api.newOwnerToken();
+        int id = createBusiness(token, newPlaceId(), "Sizes");
+        for (int n = 1; n <= 55; n++) {
+            seedReview(id, SeededReview.at("review " + n, day(1).plusSeconds(n), day(1)));
+        }
+
+        JsonNode byDefault = ApiTestClient.json(api.get("/api/businesses/" + id + "/reviews", token));
+        JsonNode biggest = ApiTestClient.json(api.get("/api/businesses/" + id + "/reviews?size=50", token));
+
+        assertThat(byDefault.get("items")).hasSize(20);
+        assertThat(byDefault.get("size").asInt()).isEqualTo(20);
+        assertThat(biggest.get("items")).hasSize(50);
+        assertThat(biggest.get("totalPages").asInt()).isEqualTo(2);
+    }
+
+    @Test
+    void aBadPageOrSizeGives400WithOurOwnMessage() throws Exception {
+        String token = api.newOwnerToken();
+        int id = createBusiness(token, newPlaceId(), "Bad paging");
+        String path = "/api/businesses/" + id + "/reviews";
+
+        assertThat(ApiTestClient.body(api.get(path + "?size=51", token))).isEqualTo(
+                "{\"status\":400,\"message\":\"Invalid request\",\"fields\":{\"size\":\"must be 1 to 50\"}}");
+        assertThat(status(api.get(path + "?size=0", token))).isEqualTo(400);
+        assertThat(status(api.get(path + "?size=-5", token))).isEqualTo(400);
+        assertThat(ApiTestClient.body(api.get(path + "?page=-1", token))).isEqualTo(
+                "{\"status\":400,\"message\":\"Invalid request\",\"fields\":{\"page\":\"must be 0 or more\"}}");
+        assertThat(status(api.get(path + "?page=abc", token))).isEqualTo(400);
+        assertThat(status(api.get(path + "?size=abc", token))).isEqualTo(400);
+    }
+
+    @Test
+    void reviewsOfOtherBusinessesAreNotMixedIn() throws Exception {
+        String token = api.newOwnerToken();
+        int mine = createBusiness(token, newPlaceId(), "Mine");
+        int other = createBusiness(token, newPlaceId(), "Also mine");
+        seedReview(mine, SeededReview.at("for mine", day(1), day(1)));
+        seedReview(other, SeededReview.at("for other", day(2), day(2)));
+
+        assertThat(reviewers(ApiTestClient.json(api.get("/api/businesses/" + mine + "/reviews", token))))
+                .containsExactly("for mine");
+    }
+
+    @Test
+    void thereIsNoReviewListForABusinessOfSomeoneElseOrOneThatIsMissingOrDeleted() throws Exception {
+        String owner = api.newOwnerToken();
+        int id = createBusiness(owner, newPlaceId(), "Private");
+        seedReview(id, SeededReview.at("secret review", day(1), day(1)));
+        int deleted = createBusiness(owner, newPlaceId(), "Deleted");
+        seedReview(deleted, SeededReview.at("old review", day(1), day(1)));
+        api.delete("/api/businesses/" + deleted, owner);
+        String stranger = api.newOwnerToken();
+
+        MvcResult foreign = api.get("/api/businesses/" + id + "/reviews", stranger);
+
+        assertThat(status(foreign)).isEqualTo(404);
+        assertThat(ApiTestClient.body(foreign)).isEqualTo(NOT_FOUND).doesNotContain("secret review");
+        assertThat(ApiTestClient.body(api.get("/api/businesses/999999/reviews", stranger))).isEqualTo(NOT_FOUND);
+        assertThat(ApiTestClient.body(api.get("/api/businesses/" + deleted + "/reviews", owner)))
+                .isEqualTo(NOT_FOUND);
+    }
+
     // --- without a token ---
 
     @Test
@@ -400,7 +571,8 @@ abstract class BusinessApiTests {
 
         for (MvcResult result : new MvcResult[] {api.post("/api/businesses", null, createBody("p", "n")),
             api.get("/api/businesses", null), api.get("/api/businesses/1", null),
-            api.patch("/api/businesses/1", null, statusBody("paused")), api.delete("/api/businesses/1", null)}) {
+            api.patch("/api/businesses/1", null, statusBody("paused")), api.delete("/api/businesses/1", null),
+            api.get("/api/businesses/1/reviews", null)}) {
             assertThat(status(result)).isEqualTo(401);
             assertThat(ApiTestClient.body(result)).isEqualTo(unauthorised);
         }

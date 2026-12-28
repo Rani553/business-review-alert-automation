@@ -15,10 +15,6 @@ import com.reviewalert.config.InvalidRequestException;
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
 public class BusinessService {
 
-    static final String ACTIVE = "active";
-    static final String PAUSED = "paused";
-    static final String DELETED = "deleted";
-
     private final OwnerBusinesses businesses;
 
     public BusinessService(OwnerBusinesses businesses) {
@@ -41,7 +37,7 @@ public class BusinessService {
     /** Pauses or resumes a business. Only "active" and "paused" are accepted; deleting has its own call. */
     public BusinessResponse changeStatus(int ownerId, int businessId, UpdateStatusRequest request) {
         String status = request.status();
-        if (!ACTIVE.equals(status) && !PAUSED.equals(status)) {
+        if (!BusinessStatus.ACTIVE.equals(status) && !BusinessStatus.PAUSED.equals(status)) {
             throw new InvalidRequestException("status", "must be active or paused");
         }
         return businesses.updateStatus(ownerId, businessId, status).orElseThrow(BusinessNotFoundException::new);
@@ -49,6 +45,6 @@ public class BusinessService {
 
     /** A soft delete: the status becomes "deleted", the reviews stay, and the scheduler only checks "active". */
     public void delete(int ownerId, int businessId) {
-        businesses.updateStatus(ownerId, businessId, DELETED).orElseThrow(BusinessNotFoundException::new);
+        businesses.updateStatus(ownerId, businessId, BusinessStatus.DELETED).orElseThrow(BusinessNotFoundException::new);
     }
 }
