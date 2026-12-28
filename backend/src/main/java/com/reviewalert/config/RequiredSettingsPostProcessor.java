@@ -45,11 +45,10 @@ public class RequiredSettingsPostProcessor implements EnvironmentPostProcessor, 
                 required.addAll(FIRST_CHECK_KEYS);
             }
         }
-        required = required.stream().distinct().toList();
         if (webServer) {
             required.add(JWT_SECRET);
         }
-        List<String> missing = required.stream().filter(name -> isBlank(environment, name)).toList();
+        List<String> missing = required.stream().distinct().filter(name -> isBlank(environment, name)).toList();
         if (!missing.isEmpty()) {
             throw new MissingConfigurationException(missing);
         }

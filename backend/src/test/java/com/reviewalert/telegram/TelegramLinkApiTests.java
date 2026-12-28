@@ -166,4 +166,81 @@ abstract class TelegramLinkApiTests {
         }
         assertThat(chatOf(id)).isEqualTo(CHAT_ID);
     }
+
+    // --- unlinking ---
+
+    private int linkedBusiness(String owner) throws Exception {
+        int id = businessOf(owner);
+        String token = tokenFrom(api.post("/api/businesses/" + id + "/telegram-link", owner, null));
+        service.link(token, CHAT_ID);
+        return id;
+    }
+
+    @Test
+    void unlinkingGives204ClearsTheChatAndShowsNotConnected() throws Exception {
+        String owner = api.newOwnerToken();
+        int id = linkedBusiness(owner);
+
+        MvcResult result = api.delete("/api/businesses/" + id + "/telegram", owner);
+
+        assertThat(result.getResponse().getStatus()).isEqualTo(204);
+        assertThat(ApiTestClient.body(result)).isEmpty();
+        assertThat(chatOf(id)).isNull();
+        assertThat(ApiTestClient.json(api.get("/api/businesses/" + id, owner)).get("telegramConnected").asBoolean())
+                .isFalse();
+    }
+
+    @Test
+    void unlinkingAlsoKillsALinkThatWasNotUsedYet() throws Exception {
+        String owner = api.newOwnerToken();
+        int id = linkedBusiness(owner);
+        String open = tokenFrom(api.post("/api/businesses/" + id + "/telegram-link", owner, null));
+
+        api.delete("/api/businesses/" + id + "/telegram", owner);
+
+        assertThat(openHashes(id)).isEmpty();
+        assertThat(service.link(open, "6000000002")).isEmpty();
+        assertThat(chatOf(id)).isNull();
+    }
+
+    @Test
+    void unlinkingTwiceIsFine() throws Exception {
+        String owner = api.newOwnerToken();
+        int id = linkedBusiness(owner);
+
+        assertThat(api.delete("/api/businesses/" + id + "/telegram", owner).getResponse().getStatus()).isEqualTo(204);
+        assertThat(api.delete("/api/businesses/" + id + "/telegram", owner).getResponse().getStatus()).isEqualTo(204);
+    }
+
+    @Test
+    void anotherOwnerCannotUnlinkAndGetsTheSame404() throws Exception {
+        String owner = api.newOwnerToken();
+        int id = linkedBusiness(owner);
+        String stranger = api.newOwnerToken();
+
+        MvcResult foreign = api.delete("/api/businesses/" + id + "/telegram", stranger);
+        MvcResult missing = api.delete("/api/businesses/999999/telegram", stranger);
+
+        assertThat(foreign.getResponse().getStatus()).isEqualTo(404);
+        assertThat(ApiTestClient.body(foreign)).isEqualTo(NOT_FOUND).isEqualTo(ApiTestClient.body(missing));
+        assertThat(chatOf(id)).isEqualTo(CHAT_ID);
+    }
+
+    @Test
+    void unlinkingADeletedOrUnownedBusinessGives404() throws Exception {
+        String owner = api.newOwnerToken();
+        int deleted = seedBusiness(ownerIdOf(owner), "Gone", "place-gone-" + System.nanoTime(), CHAT_ID, "deleted");
+        int unowned = seedBusiness(null, "Prototype", "place-proto-" + System.nanoTime(), CHAT_ID, "active");
+
+        assertThat(ApiTestClient.body(api.delete("/api/businesses/" + deleted + "/telegram", owner)))
+                .isEqualTo(NOT_FOUND);
+        assertThat(ApiTestClient.body(api.delete("/api/businesses/" + unowned + "/telegram", owner)))
+                .isEqualTo(NOT_FOUND);
+        assertThat(chatOf(unowned)).isEqualTo(CHAT_ID);
+    }
+
+    @Test
+    void unlinkingWithoutATokenGives401() throws Exception {
+        assertThat(api.delete("/api/businesses/1/telegram", null).getResponse().getStatus()).isEqualTo(401);
+    }
 }

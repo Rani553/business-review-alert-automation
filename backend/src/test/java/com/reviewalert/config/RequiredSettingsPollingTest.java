@@ -96,4 +96,33 @@ class RequiredSettingsPollingTest {
 
         assertThat(failure(env).getMessage()).contains("TELEGRAM_BOT_USERNAME").doesNotContain(SECRET);
     }
+
+    // --- with a web server, as every normal run has ---
+
+    private static org.springframework.boot.SpringApplication webApplication() {
+        org.springframework.boot.SpringApplication application = new org.springframework.boot.SpringApplication();
+        application.setWebApplicationType(org.springframework.boot.WebApplicationType.SERVLET);
+        return application;
+    }
+
+    @Test
+    void withAWebServerAndPollingTheJwtSecretIsAskedForTooAndNothingBreaks() {
+        MockEnvironment env = local().withProperty("app.telegram.polling.enabled", "true");
+
+        Throwable thrown = catchThrowable(() -> processor.postProcessEnvironment(env, webApplication()));
+
+        assertThat(thrown).isInstanceOf(MissingConfigurationException.class);
+        assertThat(((MissingConfigurationException) thrown).getNames()).containsExactlyInAnyOrder("JWT_SECRET",
+                "TELEGRAM_BOT_TOKEN", "TELEGRAM_BOT_USERNAME", "SERPAPI_KEY", "GROQ_API_KEY");
+    }
+
+    @Test
+    void withAWebServerAndEverythingSetItPasses() {
+        MockEnvironment env = local().withProperty("app.telegram.polling.enabled", "true")
+                .withProperty("TELEGRAM_BOT_TOKEN", SECRET).withProperty("TELEGRAM_BOT_USERNAME", "MyDevBot")
+                .withProperty("SERPAPI_KEY", SECRET).withProperty("GROQ_API_KEY", SECRET)
+                .withProperty("JWT_SECRET", "x".repeat(40));
+
+        assertThatCode(() -> processor.postProcessEnvironment(env, webApplication())).doesNotThrowAnyException();
+    }
 }
