@@ -19,6 +19,7 @@ import org.springframework.dao.DataAccessResourceFailureException;
 
 import com.reviewalert.alert.AlertDeliveryException;
 import com.reviewalert.business.Business;
+import com.reviewalert.business.CheckGate;
 import com.reviewalert.business.CheckResult;
 import com.reviewalert.config.SchedulerProperties;
 import com.reviewalert.provider.ReviewProviderException;
@@ -251,5 +252,41 @@ class ReviewCheckJobTest {
         assertThat(job.runCycle()).isPresent();
         assertThat(job.runCycle()).isPresent();
         assertThat(checks.checkedIds()).hasSize(6);
+    }
+
+    // --- a business whose first check (right after linking) is still running ---
+
+    @Test
+    void aBusinessWhoseFirstCheckIsRunningIsSkippedAndTheOthersAreChecked(CapturedOutput output) {
+        CheckGate gate = new CheckGate();
+        gate.tryEnter(2);
+        ReviewCheckJob gated = new ReviewCheckJob(() -> businesses, checks, new SchedulerProperties(true, PAUSE),
+                duration -> checks.events.add("pause " + duration.toMillis()), gate);
+
+        CycleSummary summary = gated.runCycle().orElseThrow();
+
+        assertThat(checks.checkedIds()).containsExactly(1, 3);
+        assertThat(summary).isEqualTo(new CycleSummary(3, 2, 2, 1, 0));
+        assertThat(lines(output, "businessId=2")).anyMatch(line -> line.contains("first check in progress"));
+    }
+
+    @Test
+    void theJobHoldsTheGateWhileItChecksAndFreesItAfterwardsEvenOnAFailure() {
+        CheckGate gate = new CheckGate();
+        boolean[] heldDuring = new boolean[1];
+        checks.beforeEachCheck(business -> {
+            if (business.getId() == 1) {
+                heldDuring[0] = !gate.tryEnter(1);
+            }
+        });
+        checks.throwing(1, new IllegalStateException("boom"));
+        ReviewCheckJob gated = new ReviewCheckJob(() -> businesses, checks, new SchedulerProperties(true, PAUSE),
+                duration -> { }, gate);
+
+        gated.runCycle();
+
+        assertThat(heldDuring[0]).isTrue();
+        assertThat(gate.tryEnter(1)).isTrue();
+        assertThat(gate.tryEnter(2)).isTrue();
     }
 }

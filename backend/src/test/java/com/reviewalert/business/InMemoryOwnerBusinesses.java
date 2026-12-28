@@ -45,6 +45,22 @@ public final class InMemoryOwnerBusinesses implements OwnerBusinesses {
         return row.id;
     }
 
+    /** What the Telegram link tests need to know about a row, whoever owns it. */
+    public record Info(Integer ownerId, String name, String status) {
+    }
+
+    public synchronized Optional<Info> info(int id) {
+        return Optional.ofNullable(rows.get(id)).map(r -> new Info(r.ownerId, r.name, r.status));
+    }
+
+    public synchronized String chatOf(int id) {
+        return rows.get(id).chatId;
+    }
+
+    public synchronized void setChat(int id, String chatId) {
+        rows.get(id).chatId = chatId;
+    }
+
     public synchronized void setOwner(int id, int ownerId) {
         rows.get(id).ownerId = ownerId;
     }

@@ -20,6 +20,7 @@ import com.reviewalert.place.PlaceSearchLimiter;
 import com.reviewalert.place.PlaceSearchService;
 import com.reviewalert.review.ReviewController;
 import com.reviewalert.review.ReviewService;
+import com.reviewalert.telegram.TelegramLinkController;
 
 /**
  * Run-once mode starts without a web server and without JWT_SECRET. So none of the web beans may
@@ -31,7 +32,7 @@ class WebBeansConditionTest {
         JwtConfig.class, SecurityConfig.class, ApiErrors.class, ApiExceptionHandler.class, JwtService.class,
         AuthService.class, AuthController.class, MeController.class, AuthExceptionHandler.class, CurrentOwner.class,
         PlaceSearchLimiter.class, PlaceSearchService.class, PlaceSearchController.class, BusinessService.class,
-        BusinessController.class, ReviewService.class, ReviewController.class};
+        BusinessController.class, ReviewService.class, ReviewController.class, TelegramLinkController.class};
 
     @Test
     void withoutAWebApplicationNoWebBeanIsCreatedAndNoSecretIsNeeded() {
@@ -51,6 +52,7 @@ class WebBeansConditionTest {
             assertThat(context).doesNotHaveBean(BusinessController.class);
             assertThat(context).doesNotHaveBean(ReviewService.class);
             assertThat(context).doesNotHaveBean(ReviewController.class);
+            assertThat(context).doesNotHaveBean(TelegramLinkController.class);
             assertThat(context).doesNotHaveBean(SecurityConfig.class);
             assertThat(context).doesNotHaveBean(ApiExceptionHandler.class);
         });

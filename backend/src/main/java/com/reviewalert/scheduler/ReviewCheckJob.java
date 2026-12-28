@@ -12,6 +12,7 @@ import org.springframework.stereotype.Component;
 
 import com.reviewalert.alert.AlertDeliveryException;
 import com.reviewalert.business.Business;
+import com.reviewalert.business.CheckGate;
 import com.reviewalert.business.BusinessCheckService;
 import com.reviewalert.business.CheckResult;
 import com.reviewalert.business.CheckStatus;
@@ -41,20 +42,27 @@ public class ReviewCheckJob {
     private final BusinessCheckService checks;
     private final SchedulerProperties properties;
     private final Pause pause;
+    private final CheckGate gate;
     private final AtomicBoolean running = new AtomicBoolean(false);
 
     @Autowired
     public ReviewCheckJob(ActiveBusinessSource businesses, BusinessCheckService checks,
-            SchedulerProperties properties) {
-        this(businesses, checks, properties, duration -> Thread.sleep(duration));
+            SchedulerProperties properties, CheckGate gate) {
+        this(businesses, checks, properties, duration -> Thread.sleep(duration), gate);
     }
 
     ReviewCheckJob(ActiveBusinessSource businesses, BusinessCheckService checks, SchedulerProperties properties,
             Pause pause) {
+        this(businesses, checks, properties, pause, new CheckGate());
+    }
+
+    ReviewCheckJob(ActiveBusinessSource businesses, BusinessCheckService checks, SchedulerProperties properties,
+            Pause pause, CheckGate gate) {
         this.businesses = businesses;
         this.checks = checks;
         this.properties = properties;
         this.pause = pause;
+        this.gate = gate;
     }
 
     /**
@@ -96,6 +104,13 @@ public class ReviewCheckJob {
     }
 
     private void checkOne(Business business, Tally tally) {
+        // M10: the check right after a business is linked may still be running. Two checks of one
+        // business at once could send the same alert twice (deliberate exception to "scheduler untouched").
+        if (!gate.tryEnter(business.getId())) {
+            tally.skipped++;
+            log.info("Business check skipped: businessId={} reason=first check in progress", business.getId());
+            return;
+        }
         try {
             CheckResult result = checks.check(business);
             if (result.status() == CheckStatus.SKIPPED_NO_CHAT) {
@@ -107,6 +122,8 @@ public class ReviewCheckJob {
         } catch (RuntimeException e) {
             tally.failed++;
             log.warn("Business check failed: businessId={} reason={}", business.getId(), reasonOf(e));
+        } finally {
+            gate.leave(business.getId());
         }
     }
 

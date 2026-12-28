@@ -47,6 +47,17 @@ app:
     timeout: 15s
     # Only needed when the sender is used; checked at call time, not at startup.
     bot-token: ${TELEGRAM_BOT_TOKEN:}
+    # Name of the bot without the @, used to build the connect link. Needed when linking is used.
+    bot-username: ${TELEGRAM_BOT_USERNAME:}
+    polling:
+      # false everywhere except the one deployed server: Telegram allows one poller per bot (a second
+      # one gets HTTP 409), and starting the poller deletes any webhook of the bot.
+      enabled: ${TELEGRAM_POLLING_ENABLED:false}
+      long-poll-timeout: 30s
+    first-check:
+      # The check right after a business is linked. It spends real SerpApi searches.
+      enabled: ${TELEGRAM_FIRST_CHECK_ENABLED:true}
+      cooldown: 10m
   scheduler:
     # false for local development, true only on the deployed server: every hourly cycle spends
     # real SerpApi searches and can send real Telegram messages.
