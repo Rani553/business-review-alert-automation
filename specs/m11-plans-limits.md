@@ -6,7 +6,7 @@ Start only after M10 is merged and decision 31 (the limits) is settled by Rani. 
 
 ## Tasks
 
-1. Flyway `V5__plans.sql`: `owners.plan` (`FREE` or `PAID`, default `FREE`), `owners.plan_expires_at timestamptz null`, `businesses.last_checked_at timestamptz null`.
+1. Flyway `V6__plans.sql`: `owners.plan` (`FREE` or `PAID`, default `FREE`), `owners.plan_expires_at timestamptz null`, `businesses.last_checked_at timestamptz null`.
 2. `PlanLimits` configuration class with defaults (changeable without code):
    - FREE: `max-businesses=1`, `check-interval-hours=24`
    - PAID: `max-businesses=5`, `check-interval-hours=1`

@@ -6,7 +6,7 @@ Start only after M11 is merged and decision 33 (price) is settled by Rani. Branc
 
 ## Tasks
 
-1. Flyway `V6__payments.sql`: table `payments` (`id`, `owner_id`, `razorpay_order_id`, `razorpay_payment_id` unique null until paid, `amount_paise`, `status` of `CREATED`, `PAID` or `FAILED`, `created_at`).
+1. Flyway `V7__payments.sql`: table `payments` (`id`, `owner_id`, `razorpay_order_id`, `razorpay_payment_id` unique null until paid, `amount_paise`, `status` of `CREATED`, `PAID` or `FAILED`, `created_at`).
 2. Config: `app.billing.paid-amount-paise` (default 19900), `app.billing.paid-duration-days` (default 365). The server decides the amount; the client never sends one.
 3. `POST /api/billing/orders` (logged in): creates a Razorpay order through the Orders API (HTTP Basic with key id and secret, currency INR, `receipt` is our payment id), stores a `CREATED` payment, returns `orderId`, `amount`, `currency` and the public `keyId` for Checkout.
 4. `POST /api/billing/verify` (logged in): body has `razorpay_order_id`, `razorpay_payment_id`, `razorpay_signature`. Compute HMAC SHA256 of `orderId|paymentId` with the key secret, compare in constant time. If valid and the order belongs to the caller, mark `PAID` and extend the plan. Invalid signature returns 400 and changes nothing.

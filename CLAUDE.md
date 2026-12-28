@@ -70,15 +70,37 @@ The app loads the root `.env` from its working directory: `./.env` when started 
   ```powershell
   $base = "http://localhost:8080"
 
+  # Prints "<status>  <body>" for every answer, error answers included. On Windows PowerShell 5.1 the body of an
+  # error answer is read from the response stream, because ErrorDetails.Message can be empty there.
   function Call([string]$Method, [string]$Path, [string]$Json = $null, [string]$Token = $null) {
       $req = @{ Uri = "$base$Path"; Method = $Method; UseBasicParsing = $true; ContentType = "application/json" }
       if ($Json)  { $req.Body = $Json }
       if ($Token) { $req.Headers = @{ Authorization = "Bearer $Token" } }
       try {
           $r = Invoke-WebRequest @req
-          "{0}  {1}" -f [int]$r.StatusCode, $r.Content
+          $content = $r.Content
+          if ($content -is [byte[]]) { $content = [System.Text.Encoding]::UTF8.GetString($content) }
+          "{0}  {1}" -f [int]$r.StatusCode, $content
       } catch {
-          "{0}  {1}" -f [int]$_.Exception.Response.StatusCode, $_.ErrorDetails.Message
+          $resp = $_.Exception.Response
+          if ($null -eq $resp) { "no answer  " + $_.Exception.Message; return }
+          $body = ""
+          $retry = $null
+          if ($resp -is [System.Net.HttpWebResponse]) {
+              $stream = $resp.GetResponseStream()
+              if ($stream.CanSeek) { $stream.Position = 0 }
+              $reader = New-Object System.IO.StreamReader($stream)
+              $body = $reader.ReadToEnd()
+              $reader.Close()
+              $retry = $resp.Headers["Retry-After"]
+          } else {
+              $body = $_.ErrorDetails.Message
+              $values = $null
+              if ($resp.Headers.TryGetValues("Retry-After", [ref]$values)) { $retry = $values -join "" }
+          }
+          $suffix = ""
+          if ($retry) { $suffix = "   (Retry-After: $retry)" }
+          "{0}  {1}{2}" -f [int]$resp.StatusCode, $body, $suffix
       }
   }
 
@@ -93,6 +115,119 @@ The app loads the root `.env` from its working directory: `./.env` when started 
   Call POST /api/auth/signup '{"email":"other@example.com","password":"short"}'                            # 400, names the field, no value
   ```
   The login limit last, because it blocks that email on your address for 15 minutes (restart the app to reset it): `1..6 | ForEach-Object { Call POST /api/auth/login '{"email":"manual-test@example.com","password":"wrong-password-1"}' }` gives 401 five times and then 429. Clean up in the Supabase SQL Editor: `delete from owners where email = 'manual-test@example.com';`
+- Try the business API by hand (M9: place search, add, pause, delete, reviews, and a second owner who must never see the first owner's business). It spends **3 real SerpApi searches** (2 for owner A, 1 for owner B). The first start with M9 applies migration V4 (a unique index on `businesses`). Before that start, run this in the Supabase SQL Editor; it must return no rows, or the migration fails and the app does not start:
+  ```sql
+  select owner_id, maps_url, count(*) from businesses
+   where owner_id is not null and status is distinct from 'deleted'
+   group by owner_id, maps_url having count(*) > 1;
+  ```
+  Start the app as for the M8 test (`APP_SCHEDULER_ENABLED=false`, `JWT_SECRET` and `SERPAPI_KEY` in `.env`), with the place search limit lowered to 2 per owner per hour so the limit is easy to see (the normal limit is 10, `app.place-search.max-per-hour`). From `backend/`:
+  ```powershell
+  .\mvnw.cmd spring-boot:run "-Dspring-boot.run.arguments=--app.place-search.max-per-hour=2"
+  ```
+  Then run this in a second PowerShell window (it has its own `Call` helper; the comments say what you should see). The lines that start with `SAME as a missing business` are the important ones: owner B gets exactly the same 404 for owner A's business as for a business that does not exist. If one says `DIFFERENT`, stop and tell Claude.
+  ```powershell
+  $base = "http://localhost:8080"
+
+  # Prints "<status>  <body>" for every answer, error answers included. On Windows PowerShell 5.1 the body of an
+  # error answer is read from the response stream, because ErrorDetails.Message can be empty there.
+  function Call([string]$Method, [string]$Path, [string]$Json = $null, [string]$Token = $null) {
+      $req = @{ Uri = "$base$Path"; Method = $Method; UseBasicParsing = $true; ContentType = "application/json" }
+      if ($Json)  { $req.Body = $Json }
+      if ($Token) { $req.Headers = @{ Authorization = "Bearer $Token" } }
+      try {
+          $r = Invoke-WebRequest @req
+          $content = $r.Content
+          if ($content -is [byte[]]) { $content = [System.Text.Encoding]::UTF8.GetString($content) }
+          "{0}  {1}" -f [int]$r.StatusCode, $content
+      } catch {
+          $resp = $_.Exception.Response
+          if ($null -eq $resp) { "no answer  " + $_.Exception.Message; return }
+          $body = ""
+          $retry = $null
+          if ($resp -is [System.Net.HttpWebResponse]) {
+              $stream = $resp.GetResponseStream()
+              if ($stream.CanSeek) { $stream.Position = 0 }
+              $reader = New-Object System.IO.StreamReader($stream)
+              $body = $reader.ReadToEnd()
+              $reader.Close()
+              $retry = $resp.Headers["Retry-After"]
+          } else {
+              $body = $_.ErrorDetails.Message
+              $values = $null
+              if ($resp.Headers.TryGetValues("Retry-After", [ref]$values)) { $retry = $values -join "" }
+          }
+          $suffix = ""
+          if ($retry) { $suffix = "   (Retry-After: $retry)" }
+          "{0}  {1}{2}" -f [int]$resp.StatusCode, $body, $suffix
+      }
+  }
+
+  $pw = "correct-horse-battery"
+  function Credentials([string]$email) { '{"email":"' + $email + '","password":"' + $pw + '"}' }
+  function Login([string]$email) {
+      (Invoke-RestMethod -Method Post -Uri "$base/api/auth/login" -ContentType "application/json" -Body (Credentials $email)).token
+  }
+
+  # --- two owners ---
+  Call POST /api/auth/signup (Credentials "owner-a@example.com")     # 201 + token
+  Call POST /api/auth/signup (Credentials "owner-b@example.com")     # 201 + token
+  $a = Login "owner-a@example.com"
+  $b = Login "owner-b@example.com"
+
+  # --- place search (each good search spends one real SerpApi search; the limit here is 2 per owner per hour) ---
+  $places = Invoke-RestMethod -Uri "$base/api/places/search?q=Mashi%20Biryani%20World" -Headers @{ Authorization = "Bearer $a" }
+  $places | ConvertTo-Json -Depth 3                                  # up to 5 places: placeId, title, address, rating, reviewsCount
+  Call GET "/api/places/search?q=ab" $null $a                        # 400 {"status":400,"message":"Invalid request","fields":{"q":"must be 3 to 100 characters"}}, spends nothing
+  Call GET "/api/places/search?q=Mashi" $null $a                     # 200 [...]  (2nd real search of owner A)
+  Call GET "/api/places/search?q=Mashi" $null $a                     # 429 Too many place searches, with Retry-After (about 3600), spends nothing
+  Call GET "/api/places/search?q=Mashi" $null $b                     # 200 [...]  owner B has their own limit (1 real search)
+  Call GET "/api/places/search?q=Mashi"                              # 401 Authentication required
+
+  # --- add, list, get, pause, resume as owner A ---
+  $placeId = @($places)[0].placeId
+  $body = @{ placeId = $placeId; businessName = "  My Test Place  " } | ConvertTo-Json
+  $biz = Invoke-RestMethod -Method Post -Uri "$base/api/businesses" -ContentType "application/json" -Headers @{ Authorization = "Bearer $a" } -Body $body
+  $biz | ConvertTo-Json                                              # businessName "My Test Place" (trimmed), status active, telegramConnected false, no chat id anywhere
+  $id = $biz.id
+  Call POST /api/businesses $body $a                                 # 409 {"status":409,"message":"You already added this place"}
+  Call POST /api/businesses '{"placeId":"x","businessName":""}' $a   # 400, fields.businessName "is required", the value is not echoed
+  Call GET /api/businesses $null $a                                  # 200, a list with exactly that business
+  Call GET "/api/businesses/$id" $null $a                            # 200
+  Call GET "/api/businesses/$id/reviews" $null $a                    # 200 {"items":[],"page":0,"size":20,"totalElements":0,"totalPages":0}
+  Call GET "/api/businesses/$id/reviews?size=51" $null $a            # 400, fields.size "must be 1 to 50"
+  Call PATCH "/api/businesses/$id" '{"status":"paused"}' $a          # 200, status paused
+  Call PATCH "/api/businesses/$id" '{"status":"deleted"}' $a         # 400, fields.status "must be active or paused"
+  Call PATCH "/api/businesses/$id" '{"status":"active"}' $a          # 200, status active
+
+  # --- owner B against owner A's business: every answer must be the same 404 as for a business that does not exist ---
+  $missing = Call GET /api/businesses/999999 $null $b                # 404 {"status":404,"message":"Business not found"}
+  $missing
+  foreach ($try in @(
+          @("GET",    "/api/businesses/$id",         $null),
+          @("GET",    "/api/businesses/$id/reviews", $null),
+          @("PATCH",  "/api/businesses/$id",         '{"status":"paused"}'),
+          @("DELETE", "/api/businesses/$id",         $null))) {
+      $answer = Call $try[0] $try[1] $try[2] $b
+      $same = Call $try[0] ($try[1] -replace "/$id", "/999999") $try[2] $b
+      if ($answer -eq $same) { "SAME as a missing business: " + $try[0] + " " + $try[1] + "   ->   " + $answer }
+      else { "DIFFERENT: " + $try[0] + " " + $try[1] + "   ->   " + $answer + "   |   " + $same }
+  }
+  Call GET /api/businesses $null $b                                  # 200 []
+  Call GET "/api/businesses/$id" $null $a                            # 200, still active: B changed nothing
+
+  # --- delete ---
+  Call DELETE "/api/businesses/$id" $null $a                         # 204 (empty body)
+  Call GET "/api/businesses/$id" $null $a                            # 404 {"status":404,"message":"Business not found"}
+  Call GET /api/businesses $null $a                                  # 200 []
+  Call GET /api/businesses                                           # 401 Authentication required
+  ```
+  Clean up in the Supabase SQL Editor (it only touches the two test owners, never businesses 14 and 15):
+  ```sql
+  delete from businesses where owner_id in (select id from owners where email in ('owner-a@example.com', 'owner-b@example.com'));
+  delete from owners where email in ('owner-a@example.com', 'owner-b@example.com');
+  ```
+  After the SQL that gave your own owner businesses 14 and 15, log in as yourself and run `Call GET /api/businesses $null $token`: both businesses are listed with `telegramConnected: true`, and `Call GET /api/businesses/14/reviews $null $token` shows their reviews.
 - Your own owner account, once. Sign up with a password typed hidden, so it stays out of the shell history, then give the two prototype businesses to that owner with the SQL below (run it yourself, in the Supabase SQL Editor; it only touches rows whose `owner_id` is still empty). At M11 remember to set this owner to the paid plan, because businesses with an owner stop counting as "no owner means paid" (decision 32):
   ```powershell
   $pw = Read-Host "Password" -AsSecureString
@@ -107,7 +242,7 @@ The app loads the root `.env` from its working directory: `./.env` when started 
 
   select id, business_name, owner_id from businesses where id in (14, 15);
   ```
-- Run tests: `cd backend; .\mvnw.cmd test`. Docker Desktop must be running (repository tests start a throwaway PostgreSQL with Testcontainers). Tests use dummy database settings and never touch Supabase.
+- Run tests: `cd backend; .\mvnw.cmd test`. Docker Desktop must be running (repository tests start a throwaway PostgreSQL with Testcontainers). Tests use dummy database settings and never touch Supabase. The tests that need Docker are the `*DatabaseTest`, `Schema*Test` and repository tests; CI runs them. `RepositoryQueriesBootTest` needs no Docker and checks that every repository query is valid for Hibernate.
 - Live SerpApi test (optional, makes one real search, never runs by default or in CI). In a PowerShell window, set the three variables for that session only, run the test, then clear them:
   ```powershell
   $env:RUN_LIVE_TESTS = "true"
@@ -118,6 +253,16 @@ The app loads the root `.env` from its working directory: `./.env` when started 
   Remove-Item Env:RUN_LIVE_TESTS, Env:SERPAPI_KEY, Env:LIVE_PLACE_ID
   ```
   It checks that there is at least one review and that every review has an id and a rating from 1 to 5. It prints only the number of reviews. Never put the key in a file that is committed (code, tests, `application.yml`, `.env.example`).
+- Live place search test (optional, makes one real search, never runs by default or in CI). Same way: set the variables for that session only, run the test, then clear them. `LIVE_QUERY` is the text to search for:
+  ```powershell
+  $env:RUN_LIVE_TESTS = "true"
+  $env:SERPAPI_KEY = "<your SerpApi key>"
+  $env:LIVE_QUERY = "<a restaurant name and city>"
+  cd backend
+  .\mvnw.cmd test "-Dtest=PlaceSearchLiveTest"
+  Remove-Item Env:RUN_LIVE_TESTS, Env:SERPAPI_KEY, Env:LIVE_QUERY
+  ```
+  It checks that there are 1 to 5 places and that every place has a place id. It prints only the number of places, never a title, address or place id. Never put the key in a file that is committed.
 - Live Groq test (optional, makes one real chat completion with a made-up review, never runs by default or in CI). Same way: set the variables for that session only, run the test, then clear them. `GROQ_MODEL` is optional (default `openai/gpt-oss-120b`):
   ```powershell
   $env:RUN_LIVE_TESTS = "true"
@@ -142,7 +287,7 @@ The app loads the root `.env` from its working directory: `./.env` when started 
 ## Rules for code
 
 - No secrets in the repo. API keys, DB password and bot token come from environment variables. `.env` is git-ignored. Keep `.env.example` current.
-- Database changes only through new Flyway migrations. Never edit an applied migration.
+- Database changes only through new Flyway migrations. Never edit an applied migration. This includes V3 and V4: Flyway checks every applied file against its checksum, so even a changed comment stops the app from starting.
 - Telegram alert is sent first, then the review is saved as alerted. If Telegram fails, the review must stay unalerted so the next run retries it.
 - A review never alerts twice: unique `(business_id, review_id)` in the database plus an in-code check.
 - External services (SerpApi, Groq, Telegram) sit behind small interfaces so tests use fakes. No real API calls in unit tests.
