@@ -28,7 +28,11 @@ import com.reviewalert.PostgresTestSupport;
 @Testcontainers
 @Import(TelegramPollingWiringDatabaseTest.QuietSource.class)
 @TestPropertySource(properties = {"app.jwt.secret=wiring-test-secret-0123456789-abcdefghij-0123456789",
-    "app.telegram.polling.enabled=true", "app.telegram.bot-username=MyDevBot", "app.scheduler.enabled=false"})
+    "app.telegram.polling.enabled=true", "app.scheduler.enabled=false",
+    // Dummy values: polling on requires them at startup (see RequiredSettingsPostProcessor). The source is a
+    // stub and no first check runs, so nothing ever uses them.
+    "TELEGRAM_BOT_TOKEN=dummy-token", "TELEGRAM_BOT_USERNAME=MyDevBot", "SERPAPI_KEY=dummy-key",
+    "GROQ_API_KEY=dummy-key"})
 class TelegramPollingWiringDatabaseTest {
 
     @TestConfiguration
