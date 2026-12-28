@@ -45,6 +45,10 @@ public final class InMemoryOwnerBusinesses implements OwnerBusinesses {
         return row.id;
     }
 
+    public synchronized void setOwner(int id, int ownerId) {
+        rows.get(id).ownerId = ownerId;
+    }
+
     public synchronized String status(int id) {
         return rows.get(id).status;
     }

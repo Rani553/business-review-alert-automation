@@ -19,6 +19,7 @@ public final class ApiTestClient {
     private static final AtomicInteger NEXT_EMAIL = new AtomicInteger();
 
     private final MockMvc mvc;
+    private String lastEmail;
 
     public ApiTestClient(MockMvc mvc) {
         this.mvc = mvc;
@@ -27,9 +28,15 @@ public final class ApiTestClient {
     /** Signs up a new owner and returns the token. */
     public String newOwnerToken() throws Exception {
         String email = "api-owner" + NEXT_EMAIL.incrementAndGet() + "@example.com";
+        lastEmail = email;
         MvcResult result = mvc.perform(MockMvcRequestBuilders.post("/api/auth/signup").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"email\":\"" + email + "\",\"password\":\"" + PASSWORD + "\"}")).andReturn();
         return JSON.readTree(result.getResponse().getContentAsString()).path("token").asString();
+    }
+
+    /** The email of the owner signed up last. */
+    public String lastEmail() {
+        return lastEmail;
     }
 
     public MvcResult get(String path, String token) throws Exception {

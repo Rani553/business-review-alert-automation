@@ -27,7 +27,7 @@ import com.reviewalert.review.ReviewService;
 @Import({SecurityConfig.class, JwtConfig.class, JwtService.class, ApiErrors.class, ApiExceptionHandler.class,
     AuthService.class, LoginAttemptLimiter.class, CurrentOwner.class, BusinessService.class,
     ReviewService.class, BusinessApiLocalTest.LocalBeans.class})
-class BusinessApiLocalTest extends BusinessApiTests {
+class BusinessApiLocalTest extends OwnerIsolationApiTests {
 
     @TestConfiguration
     static class LocalBeans {
@@ -58,6 +58,19 @@ class BusinessApiLocalTest extends BusinessApiTests {
 
     @Autowired
     InMemoryBusinessReviews reviews;
+
+    @Autowired
+    InMemoryOwnerAccounts accounts;
+
+    @Override
+    void removeOwner(String email) {
+        accounts.remove(email);
+    }
+
+    @Override
+    void assignOwner(int businessId, int ownerId) {
+        businesses.setOwner(businessId, ownerId);
+    }
 
     @Override
     void seedReview(int businessId, SeededReview review) {

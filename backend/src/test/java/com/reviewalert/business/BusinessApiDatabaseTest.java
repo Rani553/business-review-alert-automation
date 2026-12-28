@@ -33,7 +33,7 @@ import com.reviewalert.scheduler.ActiveBusinessSource;
 @SpringBootTest
 @AutoConfigureMockMvc
 @Testcontainers
-class BusinessApiDatabaseTest extends BusinessApiTests {
+class BusinessApiDatabaseTest extends OwnerIsolationApiTests {
 
     @Container
     @ServiceConnection
@@ -52,6 +52,16 @@ class BusinessApiDatabaseTest extends BusinessApiTests {
         return jdbc.queryForObject("insert into businesses (business_name, maps_url, telegram_chat_id, status, "
                 + "owner_id) values (?, ?, ?, ?, ?) returning id", Integer.class, name, placeId, chatId, status,
                 ownerId);
+    }
+
+    @Override
+    void removeOwner(String email) {
+        jdbc.update("delete from owners where email = ?", email);
+    }
+
+    @Override
+    void assignOwner(int businessId, int ownerId) {
+        jdbc.update("update businesses set owner_id = ? where id = ? and owner_id is null", ownerId, businessId);
     }
 
     @Override
