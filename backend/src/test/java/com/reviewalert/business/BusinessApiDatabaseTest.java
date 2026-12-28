@@ -21,6 +21,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import com.reviewalert.PostgresTestSupport;
+import com.reviewalert.scheduler.ActiveBusinessSource;
 
 /**
  * The same API tests as {@link BusinessApiLocalTest}, on the whole application and a real
@@ -37,6 +38,9 @@ class BusinessApiDatabaseTest extends BusinessApiTests {
 
     @Autowired
     JdbcTemplate jdbc;
+
+    @Autowired
+    ActiveBusinessSource activeBusinesses;
 
     @Override
     int seedBusiness(Integer ownerId, String name, String placeId, String chatId, String status) {
@@ -88,5 +92,35 @@ class BusinessApiDatabaseTest extends BusinessApiTests {
         } finally {
             executor.shutdownNow();
         }
+    }
+
+    @Test
+    void theSchedulerOnlySeesActiveBusinesses() throws Exception {
+        String token = api.newOwnerToken();
+        int active = createBusiness(token, newPlaceId(), "Active One");
+        int paused = createBusiness(token, newPlaceId(), "Paused One");
+        int deleted = createBusiness(token, newPlaceId(), "Deleted One");
+        api.patch("/api/businesses/" + paused, token, statusBody("paused"));
+        api.delete("/api/businesses/" + deleted, token);
+
+        assertThat(activeBusinesses.active()).extracting(business -> business.getId())
+                .contains(active).doesNotContain(paused, deleted);
+
+        api.patch("/api/businesses/" + paused, token, statusBody("active"));
+
+        assertThat(activeBusinesses.active()).extracting(business -> business.getId()).contains(active, paused);
+    }
+
+    @Test
+    void aDeleteKeepsTheRowAndTheOwner() throws Exception {
+        String token = api.newOwnerToken();
+        int id = createBusiness(token, newPlaceId(), "Soft Delete");
+
+        api.delete("/api/businesses/" + id, token);
+
+        assertThat(jdbc.queryForObject("select count(*) from businesses where id = ?", Integer.class, id))
+                .isEqualTo(1);
+        assertThat(jdbc.queryForObject("select owner_id from businesses where id = ?", Integer.class, id))
+                .isEqualTo(ownerIdOf(token));
     }
 }
