@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import org.junit.jupiter.api.Test;
 
@@ -30,8 +31,14 @@ abstract class TelegramLinksContract {
 
     abstract int openTokens(int businessId);
 
-    private static String hash(char c) {
-        return String.valueOf(c).repeat(64);
+    private static final AtomicInteger NEXT_RUN = new AtomicInteger();
+
+    /** Different for every test (JUnit makes a new instance per test), so rows kept in a real database never collide. */
+    private final String run = String.format("%032x", NEXT_RUN.incrementAndGet());
+
+    /** A valid hash (64 lowercase hex characters) that stands for the letter, in this test only. */
+    private String hash(char c) {
+        return String.valueOf(c).repeat(32) + run;
     }
 
     // --- createLink ---

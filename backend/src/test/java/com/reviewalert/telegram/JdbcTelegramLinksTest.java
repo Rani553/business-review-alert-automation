@@ -87,7 +87,7 @@ class JdbcTelegramLinksTest extends TelegramLinksContract {
     void theTokenTableHoldsOnlyTheHash() {
         int owner = newOwner();
         int business = newBusiness(owner, "Hash only", "active");
-        String hash = "9".repeat(64);
+        String hash = "9".repeat(32) + "0".repeat(32);
 
         links().createLink(owner, business, hash, NOW, LATER);
 
@@ -99,7 +99,7 @@ class JdbcTelegramLinksTest extends TelegramLinksContract {
     void oneTokenUsedByManyThreadsAtTheSameMomentLinksExactlyOnce() throws Exception {
         int owner = newOwner();
         int business = newBusiness(owner, "Race", "active");
-        String hash = "7".repeat(64);
+        String hash = "7".repeat(32) + "0".repeat(32);
         links().createLink(owner, business, hash, NOW, LATER);
         ExecutorService executor = Executors.newFixedThreadPool(8);
         try {
@@ -129,7 +129,8 @@ class JdbcTelegramLinksTest extends TelegramLinksContract {
         ExecutorService executor = Executors.newFixedThreadPool(2);
         try {
             List<Callable<Boolean>> attempts = List.of(
-                    () -> tryCreate(owner, business, "1".repeat(64)), () -> tryCreate(owner, business, "2".repeat(64)));
+                    () -> tryCreate(owner, business, "1".repeat(32) + "0".repeat(32)),
+                    () -> tryCreate(owner, business, "2".repeat(32) + "0".repeat(32)));
 
             executor.invokeAll(attempts, 60, TimeUnit.SECONDS);
 
