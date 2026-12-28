@@ -19,7 +19,7 @@ Scheduler (every hour)
 
 ## Packages (base `com.reviewalert`)
 
-`business`, `review`, `provider` (SerpApi), `ai` (Groq), `alert` (Telegram), `scheduler`, `config`, and later `auth` (M8), `place` (M9) and `util`.
+`business`, `review`, `provider` (SerpApi), `ai` (Groq), `alert` (Telegram), `scheduler`, `config`, and later `auth` (M8), `place` (M9), `telegram` (M10) and `util`.
 
 ## Data (existing tables)
 
@@ -56,11 +56,11 @@ Flyway migrations (V1 is the baseline of the existing tables):
 - V2 (M6): `V2__schema_fixes.sql`: add `reviews.reviewed_at timestamptz null`; drop NOT NULL on `businesses.telegram_chat_id`; drop index `reviews_review_id_idx`
 - V3 (M8): table `owners` (id, email unique lowercase, password_hash, created_at); `businesses.owner_id` references owners, nullable
 - V4 (M9): `V4__owner_place_unique.sql`: unique index `businesses_owner_place_unique` on `businesses (owner_id, maps_url)` where `owner_id is not null and status is distinct from 'deleted'`
-- V5 (M10): table `telegram_link_tokens` (id, business_id, token_hash unique, created_at, expires_at, used_at)
+- V5 (M10): `V5__telegram_link_tokens.sql`: table `telegram_link_tokens` (id, business_id references businesses on delete cascade, token_hash unique and 64 lowercase hex characters, created_at, expires_at, used_at), at most one open (unused) link per business by a partial unique index, RLS on with no policies
 - V6 (M11): `owners.plan` ('FREE' or 'PAID', default 'FREE'), `owners.plan_expires_at timestamptz null`, `businesses.last_checked_at timestamptz null`
 - V7 (M12): table `payments` (id, owner_id, razorpay_order_id, razorpay_payment_id unique, amount_paise, status, created_at)
 
-V3 and V4 (like every applied migration) are never edited: Flyway checks each applied file against its checksum, so even a changed comment stops the app from starting. A change goes into a new migration.
+V3, V4 and V5 (like every applied migration) are never edited: Flyway checks each applied file against its checksum, so even a changed comment stops the app from starting. A change goes into a new migration.
 
 Environment variables, added by milestone:
 
@@ -68,6 +68,7 @@ Environment variables, added by milestone:
 - M5: `TELEGRAM_BOT_TOKEN`
 - M7: `SERPAPI_KEY`
 - M8: `JWT_SECRET`
+- M10: `TELEGRAM_BOT_USERNAME` (the bot name without @, for the connect link), `TELEGRAM_POLLING_ENABLED` (default false; true only on the one deployed server), `TELEGRAM_FIRST_CHECK_ENABLED` (default true)
 - M9: no new variable; the place search limit is the setting `app.place-search.max-per-hour` (default 10 per owner per hour)
 - M10: `TELEGRAM_BOT_USERNAME`
 - M12: `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`
@@ -95,3 +96,11 @@ All need a token. Every error is `{status, message}` (a 400 for a field adds `fi
 - `PATCH /businesses/{id}` `{status: "active" | "paused"}`: 200 with the business. `DELETE /businesses/{id}`: 204, soft delete.
 - `GET /businesses/{id}/reviews?page=&size=`: page from 0, size 1 to 50 (default 20). Answer `{items, page, size, totalElements, totalPages}`; an item is `{reviewerName, rating, text, sentiment, severity, suggestedReply, alerted, reviewedAt}`; newest review date first, reviews without a date last, then save time.
 - Another owner's business, a missing one, a deleted one and one without an owner all answer `404 {"status":404,"message":"Business not found"}`, the same bytes in every case.
+
+### Telegram linking (M10)
+
+- `POST /businesses/{id}/telegram-link` (own business): 201 `{deepLink, expiresAt}`, `Cache-Control: no-store`. The link is shown only in this answer. `deepLink` is `https://t.me/<bot>?start=<token>`; the token is 24 random bytes, URL-safe base64 (32 characters), only its SHA-256 hash is stored, it works once and for 24 hours, and a new link replaces an older unused one. 404 `Business not found` for another owner's, missing, deleted or unowned business. 503 `Telegram linking is not available` when `TELEGRAM_BOT_USERNAME` is not set (nothing is stored).
+- `DELETE /businesses/{id}/telegram`: 204, clears the chat id and drops the open link; 204 also when nothing was connected; the same 404 as above.
+- No API ever returns a chat id or a token (after the one answer above).
+- The bot (long polling, `app.telegram.polling.enabled`): `/start <token>` in a private chat connects the chat and answers `Connected to <business name>. You will get alerts for new negative reviews here.`; an unknown, used, expired or deleted-business token answers `This link is invalid or has expired. Open a new one from your dashboard.`; `/start` alone or other text answers a short help text; groups, channels and anything that is not text are ignored.
+- After a link, one check of that business runs in the background (only if it is active, at most once per 10 minutes per business, never at the same time as another check of it). A failure is only logged.
