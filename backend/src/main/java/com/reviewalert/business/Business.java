@@ -54,6 +54,17 @@ public class Business {
         this.status = "active";
     }
 
+    /** A business an owner added through the API: active, with no Telegram chat yet. */
+    public static Business forOwner(int ownerId, String businessName, String placeId) {
+        Business business = new Business(businessName, placeId, null);
+        business.ownerId = ownerId;
+        return business;
+    }
+
+    public void setStatus(String status) {
+        this.status = status;
+    }
+
     public Integer getId() {
         return id;
     }
