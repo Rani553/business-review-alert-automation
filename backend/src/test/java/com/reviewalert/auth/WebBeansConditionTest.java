@@ -13,6 +13,9 @@ import com.reviewalert.config.ApiExceptionHandler;
 import com.reviewalert.config.ClockConfig;
 import com.reviewalert.config.JwtConfig;
 import com.reviewalert.config.SecurityConfig;
+import com.reviewalert.place.PlaceSearchController;
+import com.reviewalert.place.PlaceSearchLimiter;
+import com.reviewalert.place.PlaceSearchService;
 
 /**
  * Run-once mode starts without a web server and without JWT_SECRET. So none of the web beans may
@@ -22,7 +25,8 @@ class WebBeansConditionTest {
 
     private static final Class<?>[] WEB_CLASSES = {
         JwtConfig.class, SecurityConfig.class, ApiErrors.class, ApiExceptionHandler.class, JwtService.class,
-        AuthService.class, AuthController.class, MeController.class, AuthExceptionHandler.class};
+        AuthService.class, AuthController.class, MeController.class, AuthExceptionHandler.class, CurrentOwner.class,
+        PlaceSearchLimiter.class, PlaceSearchService.class, PlaceSearchController.class};
 
     @Test
     void withoutAWebApplicationNoWebBeanIsCreatedAndNoSecretIsNeeded() {
@@ -34,6 +38,10 @@ class WebBeansConditionTest {
             assertThat(context).doesNotHaveBean(AuthService.class);
             assertThat(context).doesNotHaveBean(AuthController.class);
             assertThat(context).doesNotHaveBean(MeController.class);
+            assertThat(context).doesNotHaveBean(CurrentOwner.class);
+            assertThat(context).doesNotHaveBean(PlaceSearchLimiter.class);
+            assertThat(context).doesNotHaveBean(PlaceSearchService.class);
+            assertThat(context).doesNotHaveBean(PlaceSearchController.class);
             assertThat(context).doesNotHaveBean(SecurityConfig.class);
             assertThat(context).doesNotHaveBean(ApiExceptionHandler.class);
         });

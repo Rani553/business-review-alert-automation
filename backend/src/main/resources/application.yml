@@ -33,6 +33,9 @@ app:
     timeout: 20s
     # Only needed when the provider is used; checked at call time, not at startup.
     api-key: ${SERPAPI_KEY:}
+  place-search:
+    # Searches per owner per hour. Every search spends a real SerpApi search.
+    max-per-hour: 10
   groq:
     base-url: https://api.groq.com/openai/v1
     model: ${GROQ_MODEL:openai/gpt-oss-120b}
