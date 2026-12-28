@@ -27,7 +27,7 @@ public class JpaOwnerBusinesses implements OwnerBusinesses {
         }
         Business saved;
         try {
-            saved = businesses.saveAndFlush(Business.forOwner(ownerId, businessName, placeId));
+            saved = businesses.save(Business.forOwner(ownerId, businessName, placeId));
         } catch (DataIntegrityViolationException e) {
             // The unique index (V4) also catches two creates that arrive at the same moment.
             if (businesses.existsByOwnerIdAndPlaceIdAndStatusIn(ownerId, placeId, VISIBLE)) {
