@@ -6,7 +6,7 @@ Start only after M9 is merged. Branch `m10-telegram-onboarding` from `main`.
 
 ## Tasks
 
-1. Flyway `V4__telegram_link_tokens.sql`: table `telegram_link_tokens` (`id`, `business_id`, `token_hash` unique, `created_at`, `expires_at`, `used_at`).
+1. Flyway `V5__telegram_link_tokens.sql`: table `telegram_link_tokens` (`id`, `business_id`, `token_hash` unique, `created_at`, `expires_at`, `used_at`).
 2. `POST /api/businesses/{id}/telegram-link` (own business only): creates a random token (24 random bytes, URL-safe base64), stores only its SHA-256 hash, expires in 24 hours, replaces any older unused token for that business. Returns `deepLink` = `https://t.me/<TELEGRAM_BOT_USERNAME>?start=<token>` and `expiresAt`. The raw token is shown only here.
 3. `TelegramUpdateSource` interface and a long-polling implementation: calls `getUpdates` with an offset, handles only private chats, switchable with `app.telegram.polling.enabled`. At startup call `deleteWebhook` so polling works. Only one app instance may poll.
 4. Update handler:

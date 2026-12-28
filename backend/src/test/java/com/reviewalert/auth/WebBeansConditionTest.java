@@ -8,11 +8,18 @@ import org.springframework.boot.test.context.runner.WebApplicationContextRunner;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 
+import com.reviewalert.business.BusinessController;
+import com.reviewalert.business.BusinessService;
 import com.reviewalert.config.ApiErrors;
 import com.reviewalert.config.ApiExceptionHandler;
 import com.reviewalert.config.ClockConfig;
 import com.reviewalert.config.JwtConfig;
 import com.reviewalert.config.SecurityConfig;
+import com.reviewalert.place.PlaceSearchController;
+import com.reviewalert.place.PlaceSearchLimiter;
+import com.reviewalert.place.PlaceSearchService;
+import com.reviewalert.review.ReviewController;
+import com.reviewalert.review.ReviewService;
 
 /**
  * Run-once mode starts without a web server and without JWT_SECRET. So none of the web beans may
@@ -22,7 +29,9 @@ class WebBeansConditionTest {
 
     private static final Class<?>[] WEB_CLASSES = {
         JwtConfig.class, SecurityConfig.class, ApiErrors.class, ApiExceptionHandler.class, JwtService.class,
-        AuthService.class, AuthController.class, MeController.class, AuthExceptionHandler.class};
+        AuthService.class, AuthController.class, MeController.class, AuthExceptionHandler.class, CurrentOwner.class,
+        PlaceSearchLimiter.class, PlaceSearchService.class, PlaceSearchController.class, BusinessService.class,
+        BusinessController.class, ReviewService.class, ReviewController.class};
 
     @Test
     void withoutAWebApplicationNoWebBeanIsCreatedAndNoSecretIsNeeded() {
@@ -34,6 +43,14 @@ class WebBeansConditionTest {
             assertThat(context).doesNotHaveBean(AuthService.class);
             assertThat(context).doesNotHaveBean(AuthController.class);
             assertThat(context).doesNotHaveBean(MeController.class);
+            assertThat(context).doesNotHaveBean(CurrentOwner.class);
+            assertThat(context).doesNotHaveBean(PlaceSearchLimiter.class);
+            assertThat(context).doesNotHaveBean(PlaceSearchService.class);
+            assertThat(context).doesNotHaveBean(PlaceSearchController.class);
+            assertThat(context).doesNotHaveBean(BusinessService.class);
+            assertThat(context).doesNotHaveBean(BusinessController.class);
+            assertThat(context).doesNotHaveBean(ReviewService.class);
+            assertThat(context).doesNotHaveBean(ReviewController.class);
             assertThat(context).doesNotHaveBean(SecurityConfig.class);
             assertThat(context).doesNotHaveBean(ApiExceptionHandler.class);
         });
